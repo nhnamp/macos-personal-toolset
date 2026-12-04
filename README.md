@@ -10,6 +10,7 @@ Toolset is a macOS menu bar app for external displays, window switching, mouse c
 | --- | --- | --- |
 | [HiDPI](#hidpi) | Selects a HiDPI resolution for an external display | |
 | [Window Switcher](#window-switcher) | Cycles through the current app’s windows | ⌥ Tab |
+| [Workspace Motion](#workspace-motion) | Shortens Mission Control and Spaces trackpad transitions on macOS 27 | |
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
@@ -19,7 +20,7 @@ Toolset is a macOS menu bar app for external displays, window switching, mouse c
 
 1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. The release is signed with an Apple Development identity and is unnotarized.
 2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
-3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Window Switcher, Mouse, or Keyboard Lock.
+3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Window Switcher, Workspace Motion, Mouse, or Keyboard Lock.
 
 <img src="docs/images/screenshots/settings_general.png" width="720" alt="General settings with Accessibility access and Start at Login">
 
@@ -47,6 +48,10 @@ Choose **Short**, **Medium**, or **Long** wheel smoothing and optionally reverse
 Assign an action to holding the middle, back, or forward button for about 0.3 seconds. Available actions include Mission Control, App Exposé, Show Desktop, Apps, Previous Space, Next Space, and Look Up. Short clicks and drags are still supported.
 
 <img src="docs/images/screenshots/settings_mouse.png" width="720" alt="Mouse settings for scroll smoothing, direction, and held button actions">
+
+### Workspace Motion
+
+Workspace Motion has separate switches for Dock, Mission Control, and Spaces. Dock removes the wait before auto-hide reveals it and shortens the slide. Turn the Dock switch off to restore the previous timing. On macOS 27, Mission Control and Spaces shorten the native trackpad animation after lift-off. Space swipes use the display under the pointer, including full-screen Spaces.
 
 ### Keyboard Lock
 

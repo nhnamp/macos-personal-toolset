@@ -57,12 +57,14 @@ private struct FeaturePane: View {
     var body: some View {
         let on = registry.isOn(feature)
         Form {
-            Section {
-                Toggle(isOn: Binding(get: { on }, set: { registry.setOn(feature, $0) })) {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(feature.title).font(.headline)
-                        if let summary = feature.summary {
-                            Text(summary).foregroundStyle(.secondary)
+            if feature.showsEnableToggle {
+                Section {
+                    Toggle(isOn: Binding(get: { on }, set: { registry.setOn(feature, $0) })) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(feature.title).font(.headline)
+                            if let summary = feature.summary {
+                                Text(summary).foregroundStyle(.secondary)
+                            }
                         }
                     }
                 }

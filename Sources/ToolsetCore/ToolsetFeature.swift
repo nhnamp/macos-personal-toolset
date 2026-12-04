@@ -1,8 +1,7 @@
 import SwiftUI
 
 /// What the host app needs from each feature.
-/// The host has one on/off switch for each feature. A feature that is off is never started,
-/// so it costs no CPU and no observers.
+/// The host starts features that are enabled. A feature can present its own controls.
 public protocol ToolsetFeature: AnyObject {
     /// Stable key for saved settings, such as "hidpi".
     var id: String { get }
@@ -12,6 +11,8 @@ public protocol ToolsetFeature: AnyObject {
     var summary: String? { get }
     /// True when the feature reads or controls other apps' windows.
     var needsAccessibility: Bool { get }
+    /// Whether the host supplies a shared switch above the feature settings.
+    var showsEnableToggle: Bool { get }
 
     func start()
     func stop()
@@ -22,4 +23,5 @@ public protocol ToolsetFeature: AnyObject {
 
 public extension ToolsetFeature {
     var summary: String? { nil }
+    var showsEnableToggle: Bool { true }
 }

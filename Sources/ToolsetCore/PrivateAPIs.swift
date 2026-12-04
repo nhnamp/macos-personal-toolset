@@ -24,6 +24,12 @@ public enum PrivateAPIs {
     public static var canFindWindowsOnAllSpaces: Bool { getWindow != nil && createWithRemoteToken != nil }
     public static var canFocusAcrossSpaces: Bool { getProcessForPID != nil && setFrontProcess != nil && postEventRecord != nil }
 
+    public typealias MainWindowServerConnectionFunction = @convention(c) () -> UInt32
+    public typealias CopyManagedDisplaySpacesFunction = @convention(c) (UInt32) -> Unmanaged<CFArray>?
+
+    public static let mainWindowServerConnection: MainWindowServerConnectionFunction? = load("SLSMainConnectionID")
+    public static let copyManagedDisplaySpaces: CopyManagedDisplaySpacesFunction? = load("SLSCopyManagedDisplaySpaces")
+
     // The full display mode table of WindowServer. It also has the HiDPI modes that
     // `CGDisplayCopyAllDisplayModes` and System Settings do not show.
     public typealias GetModeCountFunction = @convention(c) (CGDirectDisplayID, UnsafeMutablePointer<Int32>) -> Void

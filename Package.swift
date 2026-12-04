@@ -14,8 +14,10 @@ let package = Package(
         .target(name: "KeyboardLock", dependencies: ["ToolsetCore"], path: "Sources/KeyboardLock"),
         .target(name: "QuickFolders", dependencies: ["ToolsetCore"], path: "Sources/QuickFolders"),
         .target(name: "SessionMonitor", dependencies: ["ToolsetCore"], path: "Sources/SessionMonitor"),
-        .executableTarget(name: "ToolsetApp", dependencies: ["ToolsetCore", "HiDPI", "WindowSwitcher", "Mouse", "KeyboardLock", "QuickFolders", "SessionMonitor"], path: "Sources/ToolsetApp"),
+        .target(name: "WorkspaceMotion", dependencies: ["ToolsetCore"], path: "Sources/WorkspaceMotion"),
+        .executableTarget(name: "ToolsetApp", dependencies: ["ToolsetCore", "HiDPI", "WindowSwitcher", "Mouse", "KeyboardLock", "QuickFolders", "SessionMonitor", "WorkspaceMotion"], path: "Sources/ToolsetApp"),
         .testTarget(name: "SessionMonitorTests", dependencies: ["SessionMonitor"]),
+        .testTarget(name: "WorkspaceMotionTests", dependencies: ["WorkspaceMotion"]),
     ],
     swiftLanguageModes: [.v5]
 )

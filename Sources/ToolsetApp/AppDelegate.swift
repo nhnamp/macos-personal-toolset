@@ -8,6 +8,7 @@ import SessionMonitor
 import SwiftUI
 import ToolsetCore
 import WindowSwitcher
+import WorkspaceMotion
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let focus = FocusTracker()
@@ -21,6 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         HiDPI(watcher: displays),
         WindowSwitcher(focus: focus),
         Mouse(),
+        WorkspaceMotion(),
         KeyboardLock(),
         quickFolders,
         sessionMonitor,
