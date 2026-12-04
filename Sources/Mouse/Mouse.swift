@@ -8,10 +8,7 @@ public final class Mouse: ObservableObject, ToolsetFeature {
     /// The id and the scroll setting keys are from the first name, "Mouse Scrolling". They stay, so the saved settings stay.
     public let id = "mouse-scroll"
     public let title = "Mouse"
-    public let summary = "Smooth scrolling, an inverted direction, and actions for held buttons."
     public let needsAccessibility = true
-
-    static let macMouseFixBundleIds = ["com.nuebling.mac-mouse-fix", "com.nuebling.mac-mouse-fix.helper"]
 
     @Published public var smooth: Bool {
         didSet { UserDefaults.standard.set(smooth, forKey: "MouseScroll.smooth"); apply() }
@@ -72,34 +69,10 @@ public final class Mouse: ObservableObject, ToolsetFeature {
         }
     }
 
-    static var isMacMouseFixRunning: Bool {
-        macMouseFixBundleIds.contains { !NSRunningApplication.runningApplications(withBundleIdentifier: $0).isEmpty }
-    }
-
-    public func menuItems() -> [NSMenuItem] {
-        var items = [toggleItem("Smooth Scrolling", smooth, #selector(toggleSmooth)),
-                     toggleItem("Invert Direction", invert, #selector(toggleInvert))]
-        if Self.isMacMouseFixRunning {
-            let item = NSMenuItem(title: "Mac Mouse Fix also changes scrolling. Quit it.", action: nil, keyEquivalent: "")
-            item.isEnabled = false
-            items.append(item)
-        }
-        return items
-    }
-
     public func makeSettingsSections() -> AnyView {
         AnyView(MouseSettingsView(mouse: self))
     }
 
-    @objc private func toggleSmooth() { smooth.toggle() }
-    @objc private func toggleInvert() { invert.toggle() }
-
-    private func toggleItem(_ title: String, _ isOn: Bool, _ action: Selector) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: action, keyEquivalent: "")
-        item.target = self
-        item.state = isOn ? .on : .off
-        return item
-    }
 }
 
 /// How long the content glides after a wheel step.

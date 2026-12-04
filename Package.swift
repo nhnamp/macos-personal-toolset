@@ -8,13 +8,14 @@ let package = Package(
     platforms: [.macOS(.v14)],
     targets: [
         .target(name: "ToolsetCore", path: "Sources/ToolsetCore"),
-        .target(name: "InputMemory", dependencies: ["ToolsetCore"], path: "Sources/InputMemory"),
         .target(name: "HiDPI", dependencies: ["ToolsetCore"], path: "Sources/HiDPI"),
         .target(name: "WindowSwitcher", dependencies: ["ToolsetCore"], path: "Sources/WindowSwitcher"),
-        .target(name: "SpaceProfiles", dependencies: ["ToolsetCore"], path: "Sources/SpaceProfiles"),
         .target(name: "Mouse", dependencies: ["ToolsetCore"], path: "Sources/Mouse"),
         .target(name: "KeyboardLock", dependencies: ["ToolsetCore"], path: "Sources/KeyboardLock"),
-        .executableTarget(name: "ToolsetApp", dependencies: ["ToolsetCore", "InputMemory", "HiDPI", "WindowSwitcher", "SpaceProfiles", "Mouse", "KeyboardLock"], path: "Sources/ToolsetApp"),
+        .target(name: "QuickFolders", dependencies: ["ToolsetCore"], path: "Sources/QuickFolders"),
+        .target(name: "SessionMonitor", dependencies: ["ToolsetCore"], path: "Sources/SessionMonitor"),
+        .executableTarget(name: "ToolsetApp", dependencies: ["ToolsetCore", "HiDPI", "WindowSwitcher", "Mouse", "KeyboardLock", "QuickFolders", "SessionMonitor"], path: "Sources/ToolsetApp"),
+        .testTarget(name: "SessionMonitorTests", dependencies: ["SessionMonitor"]),
     ],
     swiftLanguageModes: [.v5]
 )

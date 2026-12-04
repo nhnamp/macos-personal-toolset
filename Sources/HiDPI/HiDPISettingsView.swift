@@ -23,9 +23,6 @@ struct HiDPISettingsView: View {
                     LabeledContent("Current mode", value: display.currentText)
                 }
             }
-            Section {
-                note("Toolset selects the size at launch and each time the display connects. \"Not managed\" keeps the current mode. Larger sizes use more GPU memory.")
-            }
         }
         .onAppear { hidpi.refresh() }
     }

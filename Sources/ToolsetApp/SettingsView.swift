@@ -61,12 +61,10 @@ private struct FeaturePane: View {
                 Toggle(isOn: Binding(get: { on }, set: { registry.setOn(feature, $0) })) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(feature.title).font(.headline)
-                        Text(feature.summary).foregroundStyle(.secondary)
+                        if let summary = feature.summary {
+                            Text(summary).foregroundStyle(.secondary)
+                        }
                     }
-                }
-                if feature.needsAccessibility && !registry.isTrusted {
-                    Text("Waits for the Accessibility permission. See General.")
-                        .foregroundStyle(.secondary)
                 }
             }
             feature.makeSettingsSections()

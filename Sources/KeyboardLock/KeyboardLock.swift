@@ -10,7 +10,6 @@ import ToolsetCore
 public final class KeyboardLock: ObservableObject, ToolsetFeature {
     public let id = "keyboard-lock"
     public let title = "Keyboard Lock"
-    public let summary = "Hold ⌘⇧L for 3 seconds to lock the keyboard while you clean it."
     public let needsAccessibility = true
 
     static let holdTime = 3.0
@@ -175,16 +174,6 @@ public final class KeyboardLock: ObservableObject, ToolsetFeature {
     }
 
     // MARK: ToolsetFeature
-
-    public func menuItems() -> [NSMenuItem] {
-        let item = NSMenuItem(title: "Lock Keyboard Now", action: #selector(lockFromMenu), keyEquivalent: "")
-        item.target = self
-        let hint = NSMenuItem(title: "Or hold ⌘⇧L for 3 seconds", action: nil, keyEquivalent: "")
-        hint.isEnabled = false
-        return [item, hint]
-    }
-
-    @objc private func lockFromMenu() { lockNow() }
 
     public func makeSettingsSections() -> AnyView {
         AnyView(KeyboardLockSettingsView(lock: self))

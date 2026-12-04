@@ -1,26 +1,29 @@
 import AppKit
 import ApplicationServices
 import HiDPI
-import InputMemory
 import KeyboardLock
 import Mouse
-import SpaceProfiles
+import QuickFolders
+import SessionMonitor
 import SwiftUI
 import ToolsetCore
 import WindowSwitcher
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWindowDelegate {
-    /// Shared by every feature that follows the focused window.
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private let focus = FocusTracker()
-    /// Shared by every feature that reacts when a display connects or the display setup changes.
     private let displays = DisplayWatcher()
+    private let settingsSelection = SettingsSelection()
+    private lazy var quickFolders = QuickFolders { [weak self] in
+        self?.openQuickFoldersSettings()
+    }
+    private let sessionMonitor = SessionMonitor()
     private lazy var registry = FeatureRegistry(features: [
         HiDPI(watcher: displays),
         WindowSwitcher(focus: focus),
-        SpaceProfiles(watcher: displays),
-        InputMemory(focus: focus),
         Mouse(),
         KeyboardLock(),
+        quickFolders,
+        sessionMonitor,
     ])
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -40,34 +43,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     private func setUpStatusItem() {
-        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        item.button?.image = ToolsetGlyph.menuBarImage
+        let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
+        status.button?.image = ToolsetGlyph.menuBarImage
         let menu = NSMenu()
         menu.autoenablesItems = false
-        menu.delegate = self
-        item.menu = menu
-        statusItem = item
-    }
-
-    /// Builds the menu each time it opens: one section for each feature that runs.
-    func menuNeedsUpdate(_ menu: NSMenu) {
-        menu.removeAllItems()
-        let features = registry.features.filter(registry.isOn)
-        if !registry.isTrusted, features.contains(where: \.needsAccessibility) {
-            let waiting = NSMenuItem(title: "Waiting for Accessibility permission", action: nil, keyEquivalent: "")
-            waiting.isEnabled = false
-            menu.addItem(waiting)
-            menu.addItem(item("Open Accessibility Settings…", #selector(openAccessibilitySettings)))
-            menu.addItem(.separator())
-        }
-        for feature in features where !feature.needsAccessibility || registry.isTrusted {
-            menu.addItem(.sectionHeader(title: feature.title))
-            feature.menuItems().prefix(3).forEach(menu.addItem)
-            menu.addItem(.separator())
-        }
         menu.addItem(item("Settings…", #selector(openSettings), key: ","))
-        let quit = NSMenuItem(title: "Quit Toolset", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
-        menu.addItem(quit)
+        menu.addItem(NSMenuItem(title: "Quit Toolset", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        status.menu = menu
+        statusItem = status
     }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
@@ -76,8 +59,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         return item
     }
 
-    @objc private func openAccessibilitySettings() {
-        AX.openAccessibilitySettings()
+    private func openQuickFoldersSettings() {
+        settingsSelection.id = quickFolders.id
+        openSettings()
     }
 
     @objc private func openSettings() {
@@ -86,8 +70,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         }
         // While Settings is open, Toolset is a regular app: it has a Dock icon and a Command-Tab entry.
         NSApp.setActivationPolicy(.regular)
-        NSApp.activate()
-        settingsWindow?.makeKeyAndOrderFront(nil)
+        // Raise the window after the status menu has finished tracking.
+        DispatchQueue.main.async { [weak self] in
+            guard let window = self?.settingsWindow else { return }
+            window.presentInFront()
+        }
     }
 
     /// Without the Settings window, Toolset lives in the menu bar only.
@@ -97,7 +84,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     }
 
     /// The app menu shows only while Settings is open. Command-W closes the window, Command-Q quits.
-    /// The Edit menu gives Command-C for selected text, for example the Space Profiles activity.
     private func installMainMenu() {
         let appMenu = NSMenu()
         appMenu.addItem(item("Settings…", #selector(openSettings), key: ","))
@@ -120,7 +106,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
     /// a floating sidebar, no divider line, and no line under the title bar.
     /// SwiftUI `NavigationSplitView` in a plain window draws both lines.
     private func makeSettingsWindow() -> NSWindow {
-        let selection = SettingsSelection()
+        let selection = settingsSelection
         let sidebar = NSSplitViewItem(sidebarWithViewController: hosting(SettingsSidebar(registry: registry, selection: selection)))
         sidebar.canCollapse = false
         sidebar.minimumThickness = 200
@@ -135,8 +121,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate, NSWind
         split.addSplitViewItem(detail)
 
         let window = NSWindow(contentViewController: split)
-        // The detail view sets the title at each later change of the selection.
-        window.title = "General"
+        window.title = registry.features.first { $0.id == selection.id }?.title ?? "General"
         window.styleMask = [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView]
         window.toolbar = NSToolbar(identifier: "ToolsetSettings")
         window.toolbarStyle = .unified

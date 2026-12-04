@@ -7,10 +7,7 @@ import ToolsetCore
 public final class WindowSwitcher: NSObject, ObservableObject, ToolsetFeature {
     public let id = "window-switcher"
     public let title = "Window Switcher"
-    public let summary = "Option-Tab switches between the windows of the frontmost app."
     public let needsAccessibility = true
-
-    static let altTabBundleId = "com.lwouis.alt-tab-macos"
 
     private let focus: FocusTracker
     private let store = WindowStore()
@@ -30,7 +27,7 @@ public final class WindowSwitcher: NSObject, ObservableObject, ToolsetFeature {
         guard !isRunning else { return }
         // The event tap for the Option release needs the Accessibility permission.
         guard hotkeys.start() else {
-            NSLog("Window Switcher: the event tap did not start")
+            NSLog("Window Switcher: could not start Option-Tab")
             return
         }
         isRunning = true
@@ -47,25 +44,10 @@ public final class WindowSwitcher: NSObject, ObservableObject, ToolsetFeature {
         isRunning = false
     }
 
-    public func menuItems() -> [NSMenuItem] {
-        var items = [disabledItem(PrivateAPIs.canFindWindowsOnAllSpaces ? "Option-Tab: windows on all Spaces" : "Option-Tab: windows on this Space only")]
-        if Self.isAltTabRunning {
-            items.append(disabledItem("AltTab also uses Option-Tab. Quit AltTab."))
-        }
-        if FaviconSources.needsDataAccess {
-            let item = NSMenuItem(title: "Allow Website Icons for Browsers…", action: #selector(openFullDiskAccessSettings), keyEquivalent: "")
-            item.target = self
-            items.append(item)
-        }
-        return items
-    }
-
     public func makeSettingsSections() -> AnyView {
-        AnyView(WindowSwitcherSettingsView(openFullDiskAccess: { [weak self] in self?.openFullDiskAccessSettings() }))
-    }
-
-    static var isAltTabRunning: Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: altTabBundleId).isEmpty
+        AnyView(Section {
+            LabeledContent("Open the list, next window", value: "⌥ Tab")
+        })
     }
 
     /// Records the focus order, and searches the windows on other Spaces when the user changes the app.
@@ -78,15 +60,5 @@ public final class WindowSwitcher: NSObject, ObservableObject, ToolsetFeature {
         guard window.pid != lastPid, let app = NSRunningApplication(processIdentifier: window.pid) else { return }
         lastPid = window.pid
         store.searchIfNeeded(for: app) {}
-    }
-
-    @objc func openFullDiskAccessSettings() {
-        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
-    }
-
-    private func disabledItem(_ title: String) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        return item
     }
 }

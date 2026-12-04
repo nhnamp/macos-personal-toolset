@@ -29,7 +29,7 @@ public final class HiDPISettings: ObservableObject {
 public final class HiDPI: NSObject, ObservableObject, ToolsetFeature {
     public let id = "hidpi"
     public let title = "HiDPI"
-    public let summary = "Sharp text on external displays, with the HiDPI sizes that macOS hides."
+    public let summary: String? = "Sharp text on external displays, with the HiDPI sizes that macOS hides."
     public let needsAccessibility = false
 
     public let settings: HiDPISettings
@@ -72,33 +72,8 @@ public final class HiDPI: NSObject, ObservableObject, ToolsetFeature {
         refresh()
     }
 
-    public func menuItems() -> [NSMenuItem] {
-        refresh()
-        guard PrivateAPIs.canSetHiddenModes else { return [disabledItem("Not available on this macOS")] }
-        guard !displays.isEmpty else { return [disabledItem("No external display")] }
-        return displays.prefix(3).map { display in
-            let item = NSMenuItem(title: "\(display.name): \(display.currentText)", action: nil, keyEquivalent: "")
-            let submenu = NSMenu()
-            for size in display.sizes {
-                let choice = NSMenuItem(title: size.label, action: #selector(menuChoice(_:)), keyEquivalent: "")
-                choice.target = self
-                choice.representedObject = (display.id, size)
-                choice.state = size == display.currentSize ? .on : .off
-                submenu.addItem(choice)
-            }
-            item.submenu = submenu
-            return item
-        }
-    }
-
     public func makeSettingsSections() -> AnyView {
         AnyView(HiDPISettingsView(hidpi: self, settings: settings))
-    }
-
-    @objc private func menuChoice(_ sender: NSMenuItem) {
-        guard let (id, size) = sender.representedObject as? (CGDirectDisplayID, HiDPISize),
-              let display = displays.first(where: { $0.id == id }) else { return }
-        choose(size, for: display)
     }
 
     private func connected(_ display: CGDirectDisplayID) {
@@ -112,11 +87,5 @@ public final class HiDPI: NSObject, ObservableObject, ToolsetFeature {
         if !DisplayModes.select(size, on: display) {
             NSLog("HiDPI: display \(display) has no \(size.label) HiDPI mode")
         }
-    }
-
-    private func disabledItem(_ title: String) -> NSMenuItem {
-        let item = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-        item.isEnabled = false
-        return item
     }
 }

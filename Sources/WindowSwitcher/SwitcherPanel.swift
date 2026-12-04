@@ -12,7 +12,6 @@ final class SwitcherPanel {
     private let stack = NSStackView()
     private var rows: [NSView] = []
     private var labels: [NSTextField] = []
-    private var iconViews: [NSImageView] = []
 
     init() {
         panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: Self.width, height: 100),
@@ -48,12 +47,11 @@ final class SwitcherPanel {
         panel.contentView = background
     }
 
-    func show(titles: [String], icons: [NSImage?], selected: Int) {
+    func show(titles: [String], icon: NSImage?, selected: Int) {
         rows.forEach { $0.removeFromSuperview() }
         rows = []
         labels = []
-        iconViews = []
-        for (title, icon) in zip(titles, icons) {
+        for title in titles {
             let row = makeRow(title: title, icon: icon)
             rows.append(row)
             stack.addArrangedSubview(row)
@@ -77,12 +75,6 @@ final class SwitcherPanel {
         }
     }
 
-    /// Replaces the icon of one row, for example when a website icon is ready.
-    func setIcon(_ icon: NSImage?, at index: Int) {
-        guard iconViews.indices.contains(index) else { return }
-        iconViews[index].image = icon
-    }
-
     func hide() {
         panel.orderOut(nil)
     }
@@ -98,7 +90,6 @@ final class SwitcherPanel {
         iconView.imageScaling = .scaleProportionallyUpOrDown
         iconView.translatesAutoresizingMaskIntoConstraints = false
         row.addSubview(iconView)
-        iconViews.append(iconView)
 
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 14)
