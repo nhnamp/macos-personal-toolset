@@ -2,83 +2,103 @@
 
 # macOS Personal Toolset
 
-A personal set of small macOS tools in one menu bar app, **Toolset**. It replaces four separate apps with one process, one Accessibility permission, and one login item.
+Toolset is a macOS menu bar app for external displays, window switching, mouse controls, keyboard cleaning, folder shortcuts, and coding sessions.
 
-A feature that is off is never started, so it costs no CPU, no observers, and no timers.
+[Download Toolset for Apple silicon](https://github.com/nhnamp/macos-personal-toolset/releases/latest)
 
-| Feature | What it does | Replaces |
-|---------|--------------|----------|
-| [HiDPI](#hidpi) | Sharp text on external displays, with the HiDPI sizes that macOS hides | BetterDisplay |
-| [Window Switcher](#window-switcher) | ⌥ Tab switches between the windows of the frontmost app, on all Spaces | OptionTab |
-| [Mouse](#mouse) | Smooth scrolling and an inverted direction for a mouse wheel, and trackpad actions for held mouse buttons | Mac Mouse Fix |
-| [Keyboard Lock](#keyboard-lock) | Hold ⌘⇧L to lock the keyboard while you clean it | KeyboardCleanTool |
+| Feature | What it does | Shortcut |
+| --- | --- | --- |
+| [HiDPI](#hidpi) | Selects a HiDPI resolution for an external display | |
+| [Window Switcher](#window-switcher) | Cycles through the current app’s windows | ⌥ Tab |
+| [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
+| [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
+| [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
+| [Sessions](#sessions) | Tracks local Claude Code and Codex desktop sessions | ⌘⌥S |
 
-Fan control (Macs Fan Control) is not in Toolset. It needs a root helper to write the SMC, so it stays a separate app.
+## Getting started
 
-## Menu bar
+1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. The release is signed with an Apple Development identity and is unnotarized.
+2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
+3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Window Switcher, Mouse, or Keyboard Lock.
 
-The menu contains **Settings…** and **Quit Toolset**. Press ⌘⌥F for Quick Folders or ⌘⌥S for Sessions.
+<img src="docs/images/screenshots/settings_general.png" width="720" alt="General settings with Accessibility access and Start at Login">
+
+The menu bar menu contains **Settings…** and **Quit Toolset**. The screenshots use example folders, sessions, and display settings.
 
 ## Features
 
 ### HiDPI
-Toolset adds the hidden HiDPI modes of an external display and selects your size at launch and each time the display connects.
 
+Choose a HiDPI resolution for an external display in Settings. Toolset reapplies the selection at launch and when the display reconnects.
+
+<img src="docs/images/screenshots/settings_hidpi.png" width="720" alt="HiDPI settings for an example external display">
 
 ### Window Switcher
-⌥ Tab opens a list of the windows of the frontmost app, most recent first. Release ⌥ to focus the selected window. ⌘ Tab still switches apps. Each window shows its app icon.
 
-<img src="docs/images/screenshots/switcher.png" width="600" alt="Window Switcher panel">
+Hold **⌥** and press **Tab** to show the frontmost app’s windows in recent order. Press **Tab** again to move through the list, then release **⌥** to focus the selected window. The list can include windows from other Spaces when the required macOS APIs are available.
 
+<img src="docs/images/screenshots/settings_window_switcher.png" width="720" alt="Window Switcher settings and shortcut">
+<img src="docs/images/screenshots/switcher.png" width="600" alt="Window Switcher listing three Finder windows">
 
 ### Mouse
-A mouse wheel glides instead of jumps, and its direction can be the opposite of the trackpad. The glide moves the content one step on each refresh of the display, and its length is Short, Medium, or Long. The trackpad and the Magic Mouse do not change. The scroll speed in System Settings still applies.
 
+Choose **Short**, **Medium**, or **Long** wheel smoothing and optionally reverse the wheel direction independently of the trackpad. The macOS scroll speed setting still applies.
 
-Hold the middle, back, or forward button for 0.3 s to start a trackpad action: Mission Control, App Exposé, Show Desktop, Apps, Previous Space, Next Space, or Look Up (the word under the pointer). A short click and a drag still work as before. A button with an action sends its click when you release it.
+Assign an action to holding the middle, back, or forward button for about 0.3 seconds. Available actions include Mission Control, App Exposé, Show Desktop, Apps, Previous Space, Next Space, and Look Up. Short clicks and drags are still supported.
 
+<img src="docs/images/screenshots/settings_mouse.png" width="720" alt="Mouse settings for scroll smoothing, direction, and held button actions">
 
 ### Keyboard Lock
-Hold ⌘⇧L for 3 seconds. A ring shows the progress, and a release before 3 seconds cancels the lock.
 
-<img src="docs/images/screenshots/hold.png" width="360" alt="Hold indicator">
+Hold **⌘⇧L** for three seconds or click **Lock Now** in Settings. The progress ring shows when the lock will engage. Release the shortcut early to cancel.
 
-While the keyboard is locked, every display is dark and shows a lock. Click the lock, and the keyboard unlocks after 3 seconds.
+<img src="docs/images/screenshots/settings_keyboard_lock.png" width="720" alt="Keyboard Lock settings with the Lock Now button">
+<img src="docs/images/screenshots/hold.png" width="360" alt="Progress ring while holding Command Shift L">
 
-<img src="docs/images/screenshots/lock.png" width="500" alt="Lock screen">
+Once locked, the displays dim. Click the lock and wait three seconds to restore keyboard input. The power and Touch ID key remain available. macOS Secure Input can prevent the lock from starting.
 
+<img src="docs/images/screenshots/lock.png" width="500" alt="Dark keyboard lock overlay showing the unlock control">
 
-Limits: the power / Touch ID key still works, and Toolset cannot lock while a password field is active (Secure Input). Toolset takes ⌘⇧L from all apps, for example from the Safari sidebar shortcut.
+### Quick Folders
 
-### General
+In Settings, choose **Add Folder** to pick a folder using the macOS folder picker. Give it a display name and assign it to a group. Use the **More** menus to edit, rename, or remove folders and groups. Sort folders manually or alphabetically.
 
+<img src="docs/images/screenshots/settings_quick_folders.png" width="720" alt="Quick Folders settings with example Work and Personal groups">
 
-## Requirements
-- macOS 14 or later (tested on macOS 27, Apple silicon)
-- Xcode or the Swift 6 command line tools
-- Optional: an Apple Development signing identity, so the Accessibility permission stays after a rebuild
+Press **⌘⌥F** from any app. Start typing to find a folder by name, group, or path. Use the arrow keys and **Return**, or click a result, to open it in Finder.
 
-## Build and install
+<img src="docs/images/screenshots/quick_folders.png" width="660" alt="Quick Folders launcher with a focused search field and grouped results">
+
+Press **⌘⌥F** and type a name or path, or use the group filter to narrow the list. Use the arrow keys to select a folder and press **Return** to open it in Finder.
+
+### Sessions
+
+View local coding sessions from the Claude Code and Codex desktop apps. Toolset groups sessions by app and project. Use a session’s menu to customize its group.
+
+- **Running** and **Waiting for you** show elapsed time.
+- **Recently completed** sessions leave the list after two hours. Use the checkmark to mark one done immediately.
+
+<img src="docs/images/screenshots/settings_sessions.png" width="720" alt="Sessions settings showing running, waiting, and recently completed example sessions">
+
+Press **⌘⌥S** to search sessions. Click a session or select it and press **Return** to open it in Claude or Codex when a desktop link is available. Session monitoring reads local activity and does not require Accessibility.
+
+<img src="docs/images/screenshots/sessions.png" width="660" alt="Sessions launcher showing grouped Claude Code and Codex sessions">
+
+Both quick panels close when you open an item, press **Esc**, or switch focus. The panels have no title bar controls and stay out of the Dock and Mission Control.
+
+## Build from source
+
+Requires macOS 14 or later and Xcode or the Swift 6 command line tools.
+
 ```bash
-./build.sh --install
+./build.sh           # Build into build/Toolset.app
+./build.sh --run     # Build and launch
+./build.sh --install # Build, copy to /Applications, and launch
+swift test           # Run the test suite
 ```
-This builds `Toolset.app`, copies it to `/Applications`, and opens it. Then turn on **Toolset** in **System Settings > Privacy & Security > Accessibility**.
 
-- `./build.sh` builds only, into `build/`.
-- `./build.sh --run` builds and opens the copy in `build/`.
+An Apple Development signing identity is optional for local builds and helps macOS retain the Accessibility grant across rebuilds.
 
-## Private APIs
-Some features use private macOS functions: SkyLight for Spaces and windows (Window Switcher), CoreGraphics display modes (HiDPI), and the Dock notifications that open Mission Control, App Exposé, Show Desktop, and Apps (Mouse). A macOS update can remove them. Toolset checks each function before it uses it, and stops only the part that needs it.
+### macOS compatibility
 
-## Project layout
-```
-Sources/
-  ToolsetCore/      shared services: Accessibility helpers, focus tracker, display watcher, login item
-  ToolsetApp/       the menu bar app, the Settings window, the feature registry
-  HiDPI/  WindowSwitcher/  Mouse/  KeyboardLock/
-Resources/Toolset/  Info.plist and the app icon
-Icon/               the script that draws the app icon
-docs/images/        screenshots for this README
-```
-Each feature is one library target that conforms to `ToolsetFeature`. A new feature is one new target and one line in the feature list of `AppDelegate`.
-
+HiDPI, cross-Space window switching, and some mouse actions rely on private macOS APIs. Availability can change with macOS updates.
