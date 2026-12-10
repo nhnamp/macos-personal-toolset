@@ -3,33 +3,36 @@ import AppKit
 enum DockMotion {
     private static let domain = "com.apple.dock" as CFString
     private static let backupKey = "WorkspaceMotion.previousDockTiming"
-    private static let timing: [String: Double] = [
-        "autohide-delay": 0,
-        "autohide-time-modifier": 0.24,
-    ]
+    private static let delayKey = "autohide-delay"
+    private static let durationKey = "autohide-time-modifier"
+    private static let keys = [delayKey, durationKey]
+    private static let durations: [MotionSpeed: Double] = [.low: 0.65, .medium: 0.42, .high: 0.24]
 
-    static var isEnabled: Bool {
+    static var speed: MotionSpeed {
         CFPreferencesAppSynchronize(domain)
-        return timing.allSatisfy { key, expected in matches(preference(key), expected) }
+        guard matches(preference(delayKey), 0) else { return .off }
+        return durations.first { matches(preference(durationKey), $0.value) }?.key ?? .off
     }
 
-    static func setEnabled(_ enabled: Bool) -> Bool {
-        let currentlyEnabled = isEnabled
-        guard enabled != currentlyEnabled || (!enabled && UserDefaults.standard.object(forKey: backupKey) != nil)
+    static func setSpeed(_ speed: MotionSpeed) -> Bool {
+        let current = self.speed
+        guard speed != current || (speed == .off && UserDefaults.standard.object(forKey: backupKey) != nil)
         else { return true }
 
+        let timing: [String: Double]? = durations[speed].map { [delayKey: 0, durationKey: $0] }
+        let currentTiming: [String: Double] = durations[current].map { [delayKey: 0, durationKey: $0] } ?? [:]
         let defaults = UserDefaults.standard
-        let before = timing.keys.reduce(into: [String: CFPropertyList]()) { values, key in
+        let before = keys.reduce(into: [String: CFPropertyList]()) { values, key in
             values[key] = preference(key)
         }
         let backup = defaults.dictionary(forKey: backupKey)
-        if enabled {
+        if let timing {
             // Retain the original value for settings we already control, even
             // if another program changed just one of the two timings.
             var previous: [String: Any] = [:]
-            for (key, expected) in timing {
-                if let backup, matches(before[key], expected) {
-                    previous[key] = backup[key]
+            for key in keys {
+                if let original = currentTiming[key], matches(before[key], original) {
+                    previous[key] = backup?[key]
                 } else {
                     previous[key] = before[key]
                 }
@@ -41,7 +44,7 @@ enum DockMotion {
                 return false
             }
         } else {
-            for (key, expected) in timing where matches(before[key], expected) {
+            for (key, expected) in currentTiming where matches(before[key], expected) {
                 // An older build may already have applied the timing. Without
                 // a saved value, remove its override to restore macOS timing.
                 write(backup?[key] as AnyObject?, key)
@@ -72,7 +75,7 @@ enum DockMotion {
             return true
         }
 
-        for key in timing.keys { write(before[key], key) }
+        for key in keys { write(before[key], key) }
         CFPreferencesSynchronize(domain, kCFPreferencesCurrentUser, kCFPreferencesAnyHost)
         return false
     }

@@ -2,7 +2,7 @@
 
 # macOS Personal Toolset
 
-Toolset is a macOS menu bar app for external displays, window switching, mouse controls, keyboard cleaning, folder shortcuts, and coding sessions.
+Toolset is a macOS menu bar app for external displays, window switching, workspace animations, mouse controls, keyboard cleaning, folder shortcuts, and coding sessions.
 
 [Download Toolset for Apple silicon](https://github.com/nhnamp/macos-personal-toolset/releases/latest)
 
@@ -10,7 +10,7 @@ Toolset is a macOS menu bar app for external displays, window switching, mouse c
 | --- | --- | --- |
 | [HiDPI](#hidpi) | Selects a HiDPI resolution for an external display | |
 | [Window Switcher](#window-switcher) | Cycles through the current app’s windows | ⌥ Tab |
-| [Workspace Motion](#workspace-motion) | Shortens Mission Control and Spaces trackpad transitions on macOS 27 | |
+| [Workspace Motion](#workspace-motion) | Adjusts Dock, Mission Control, and Spaces animations | |
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
@@ -51,7 +51,11 @@ Assign an action to holding the middle, back, or forward button for about 0.3 se
 
 ### Workspace Motion
 
-Workspace Motion has separate switches for Dock, Mission Control, and Spaces. Dock removes the wait before auto-hide reveals it and shortens the slide. Turn the Dock switch off to restore the previous timing. On macOS 27, Mission Control and Spaces shorten the native trackpad animation after lift-off. Space swipes use the display under the pointer, including full-screen Spaces.
+Choose **Off**, **Low**, **Medium**, or **High** independently for Dock, Mission Control, and Spaces. For an auto-hiding Dock, Low through High remove the reveal delay and set the slide speed. Off restores the previous Dock timing.
+
+On macOS 27, Mission Control and Spaces shorten the native trackpad animation after lift-off. Space swipes use the display under the pointer, including full-screen Spaces.
+
+<img src="docs/images/screenshots/settings_workspace_motion.png" width="700" alt="Workspace Motion settings with four-step sliders for Dock, Mission Control, and Spaces">
 
 ### Keyboard Lock
 

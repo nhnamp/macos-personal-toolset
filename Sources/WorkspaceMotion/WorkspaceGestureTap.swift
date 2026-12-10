@@ -7,6 +7,8 @@ final class WorkspaceGestureTap {
     private static let dockControl: UInt32 = 30
     var missionControlEnabled = false
     var spacesEnabled = false
+    var missionControlVelocity = 200.0
+    var spacesVelocity = 80.0
 
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
@@ -62,12 +64,12 @@ final class WorkspaceGestureTap {
             let direction = ((release.progress < 0) == naturalScrolling) ? 1 : -1
             guard let location = CGEvent(source: nil)?.location,
                   hasAdjacentSpace(direction: direction, at: location) else { return nil }
-            speed = 80
+            speed = spacesVelocity
         case .vertical:
             guard missionControlEnabled else { return nil }
             let opensMissionControl = (release.progress > 0) == naturalScrolling
             guard opensMissionControl || isMissionControlVisible() else { return nil }
-            speed = 200
+            speed = missionControlVelocity
         }
 
         guard abs(release.velocity) < speed else { return nil }
