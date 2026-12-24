@@ -1,6 +1,7 @@
 #!/bin/bash
 # Builds build/Toolset.app and signs it.
 #   ./build.sh             build only
+#   ./build.sh --test      run Swift Testing with the same SDK as the app
 #   ./build.sh --run       build, quit the running copy, and open the new one from build/
 #   ./build.sh --install   build, quit the running copy, copy the app to /Applications, and open it from there
 set -euo pipefail
@@ -13,6 +14,9 @@ SDK=$(xcrun --show-sdk-path)
 if [[ "$SDK" == *CommandLineTools* && -d "$(dirname "$SDK")/MacOSX26.5.sdk" ]] &&
    ! printf 'import SwiftUI\nstruct Probe { @State var n = 0 }\n' | swiftc -typecheck - >/dev/null 2>&1; then
     SDK="$(dirname "$SDK")/MacOSX26.5.sdk"
+fi
+if [[ "${1:-}" == "--test" ]]; then
+    exec swift test --disable-xctest --sdk "$SDK"
 fi
 echo "Building with $SDK"
 swift build --sdk "$SDK" -c release --product ToolsetApp

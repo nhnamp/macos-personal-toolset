@@ -4,6 +4,7 @@ import KeyboardLock
 import Mouse
 import Notes
 import QuickFolders
+import QuickMessages
 import SwiftUI
 import ToolsetCore
 import WorkspaceMotion
@@ -17,6 +18,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     private lazy var quickFolders = QuickFolders { [weak self] in
         self?.openQuickFoldersSettings()
     }
+    private lazy var messages = QuickMessages { [weak self] in
+        self?.settingsSelection.id = "quick-messages"
+        self?.openSettings()
+    }
     private lazy var registry = FeatureRegistry(features: [
         HiDPI(watcher: displays),
         Mouse(),
@@ -24,6 +29,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         keyboard,
         notes,
         quickFolders,
+        messages,
     ])
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
@@ -73,6 +79,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         if registry.isOn(quickFolders) {
             menu.addItem(item("Quick Folders", #selector(showFolders)))
         }
+        if registry.isOn(messages) { menu.addItem(item("Quick Messages", #selector(showMessages))) }
         if registry.isOn(keyboard) && registry.isTrusted {
             menu.addItem(item("Lock Keyboard", #selector(lockKeyboard)))
         }
@@ -84,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
     @objc private func newNote() { notes.newNote() }
     @objc private func showNotes() { notes.showLast() }
     @objc private func showFolders() { quickFolders.showLauncher() }
+    @objc private func showMessages() { messages.showLauncher() }
     @objc private func lockKeyboard() { keyboard.lockNow() }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {

@@ -1,15 +1,14 @@
-import ToolsetCore
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-final class LauncherPanel: NSPanel {
-    var moveSelection: ((Int) -> Void)?
-    var openSelection: (() -> Void)?
+package final class LauncherPanel: NSPanel {
+    package var moveSelection: ((Int) -> Void)?
+    package var openSelection: (() -> Void)?
 
-    var command: ((String) -> Bool)?
+    package var command: ((String) -> Bool)?
 
-    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+    package override func performKeyEquivalent(with event: NSEvent) -> Bool {
         if attachedSheet == nil, event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
            let key = event.charactersIgnoringModifiers,
            !(key == "c" && ((firstResponder as? NSTextView)?.selectedRange().length ?? 0) > 0),
@@ -19,7 +18,7 @@ final class LauncherPanel: NSPanel {
 
     private var isClosing = false
 
-    init(title: String, size: NSSize) {
+    package init(title: String, size: NSSize) {
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                    backing: .buffered, defer: false)
         self.title = title
@@ -29,7 +28,7 @@ final class LauncherPanel: NSPanel {
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = true
+        hasShadow = false
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main {
             let area = screen.visibleFrame
             setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: area.midY - frame.height / 2))
@@ -42,18 +41,25 @@ final class LauncherPanel: NSPanel {
                                   name: NSApplication.didResignActiveNotification, object: NSApp)
     }
 
-    override var canBecomeKey: Bool { true }
+    package override var canBecomeKey: Bool { true }
 
-    func setLauncherContent<Content: View>(_ content: Content) {
-        contentViewController = NSHostingController(rootView: content
-            .glassEffect(.regular, in: .rect(cornerRadius: 26)))
+    package func setLauncherContent<Content: View>(_ content: Content) {
+        let radius: CGFloat = 26
+        let host = NSHostingController(rootView: content
+            .glassEffect(.regular, in: .rect(cornerRadius: radius, style: .continuous)))
+        // Glass shapes the material. Clip the entire AppKit host, including its subviews.
+        host.view.wantsLayer = true
+        host.view.layer?.cornerCurve = .continuous
+        host.view.layer?.cornerRadius = radius
+        host.view.layer?.masksToBounds = true
+        contentViewController = host
     }
 
-    func presentLauncher() {
+    package func presentLauncher() {
         presentInFront()
     }
 
-    override func close() {
+    package override func close() {
         guard !isClosing else { return }
         isClosing = true
         if let attachedSheet { endSheet(attachedSheet, returnCode: .cancel) }
@@ -84,7 +90,7 @@ final class LauncherPanel: NSPanel {
         return false
     }
 
-    override func sendEvent(_ event: NSEvent) {
+    package override func sendEvent(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let composing = (firstResponder as? NSTextView)?.hasMarkedText() == true
         if event.type == .keyDown && modifiers.isEmpty && !composing && attachedSheet == nil {

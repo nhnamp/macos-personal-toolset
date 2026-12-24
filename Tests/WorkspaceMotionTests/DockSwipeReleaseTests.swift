@@ -1,38 +1,38 @@
-import XCTest
+import Testing
 @testable import WorkspaceMotion
 
-final class DockSwipeReleaseTests: XCTestCase {
-    func testHorizontalReplacementPreservesEverythingExceptVelocityX() throws {
+struct DockSwipeReleaseTests {
+    @Test func testHorizontalReplacementPreservesEverythingExceptVelocityX() throws {
         var original = serializedRelease(axis: 1)
-        let release = try XCTUnwrap(DockSwipeRelease(bytes: original))
-        XCTAssertEqual(release.progress, -0.25)
-        XCTAssertEqual(release.velocity, -5)
+        let release = try #require(DockSwipeRelease(bytes: original))
+        #expect(release.progress == -0.25)
+        #expect(release.velocity == -5)
 
         let changed = release.bytes(replacingVelocityWith: -80)
         write(UInt32(bitPattern: -80 * 65536), into: &original, at: 92)
-        XCTAssertEqual(changed, original)
+        #expect(changed == original)
     }
 
-    func testVerticalReplacementChangesVelocityY() throws {
+    @Test func testVerticalReplacementChangesVelocityY() throws {
         var original = serializedRelease(axis: 2)
-        let release = try XCTUnwrap(DockSwipeRelease(bytes: original))
-        XCTAssertEqual(release.velocity, 4)
+        let release = try #require(DockSwipeRelease(bytes: original))
+        #expect(release.velocity == 4)
 
         let changed = release.bytes(replacingVelocityWith: 200)
         write(200 * 65536, into: &original, at: 96)
-        XCTAssertEqual(changed, original)
+        #expect(changed == original)
     }
 
-    func testIgnoresCancelledAndMalformedEvents() {
+    @Test func testIgnoresCancelledAndMalformedEvents() {
         var cancelled = serializedRelease(axis: 1)
         cancelled[47] = 8
-        XCTAssertNil(DockSwipeRelease(bytes: cancelled))
-        XCTAssertNil(DockSwipeRelease(bytes: Array(serializedRelease(axis: 1).dropLast())))
-        XCTAssertNil(DockSwipeRelease(bytes: serializedRelease(axis: 3)))
+        #expect(DockSwipeRelease(bytes: cancelled) == nil)
+        #expect(DockSwipeRelease(bytes: Array(serializedRelease(axis: 1).dropLast())) == nil)
+        #expect(DockSwipeRelease(bytes: serializedRelease(axis: 3)) == nil)
 
         var invalidLength = serializedRelease(axis: 1)
         invalidLength[5] = 200
-        XCTAssertNil(DockSwipeRelease(bytes: invalidLength))
+        #expect(DockSwipeRelease(bytes: invalidLength) == nil)
     }
 
     private func serializedRelease(axis: UInt8) -> [UInt8] {

@@ -9,6 +9,7 @@ final class SettingsSelection: ObservableObject {
 
 private let symbols = [
     "hidpi": "display", "mouse-scroll": "computermouse", "workspaceMotion": "rectangle.3.group",
+    "quick-messages": "text.bubble",
     "keyboard-lock": "keyboard", "quick-folders": "folder", "notes": "note.text"
 ]
 

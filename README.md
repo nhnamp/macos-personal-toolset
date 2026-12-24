@@ -2,7 +2,7 @@
 
 # macOS Personal Toolset
 
-Toolset is a macOS menu bar app for external displays, workspace animations, mouse controls, keyboard cleaning, folder shortcuts, and floating notes.
+Toolset is a macOS menu bar app for external displays, workspace animations, mouse controls, keyboard cleaning, folder shortcuts, reusable messages, and floating notes.
 
 [Download Toolset for Apple silicon](https://github.com/nhnamp/macos-personal-toolset/releases/latest)
 
@@ -13,11 +13,12 @@ Toolset is a macOS menu bar app for external displays, workspace animations, mou
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
+| [Quick Messages](#quick-messages) | Searches and pastes saved prompts | ⌘⌥X |
 | [Notes](#notes) | Opens a local Markdown note and restores pinned windows | ⌘⌥T |
 
 ## Getting started
 
-1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.5.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
+1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.6.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
 2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
 3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Mission Control and Spaces gestures, Mouse, or Keyboard Lock.
 
@@ -72,6 +73,14 @@ Press **⌘⌥F** to open or close the panel. Search by name, group or path. Vie
 
 The panel closes when you open a folder, press **Esc**, or switch focus.
 
+### Quick Messages
+
+Press **⌘⌥X** in a text field to search saved messages by name, keywords, group or content. Vietnamese searches work without accents. Use **↑↓** to preview and **Return** to paste plain text without sending it. **⌘C** copies instead when no search text is selected. **Esc** closes the launcher.
+
+Use **⌘N** to create a message, **⌘E** to edit and **⌘S** to save. **⌘,** opens Settings to duplicate, reorder, delete, star or transfer messages. The first nine starred messages in library order get **⌘1–9**. Other messages appear by recent use. Messages are stored locally. JSON exports include full text and usage dates. Import adds new IDs and skips existing ones.
+
+Automatic paste requires Accessibility and a recognizable focused field in the original app. Otherwise the message stays on the clipboard for manual paste. Optional clipboard restoration waits 0.8 seconds and skips restoration if the clipboard changed. Leave it off for slow apps. If the shortcut is unavailable, change it in Settings or use the menu bar.
+
 ### Notes
 
 Press **⌘⌥T** to bring back your last note or start writing. Press again to hide it. A pinned note stays visible when focus returns to the previous app. Notes work without Accessibility. If the shortcut is taken, use the Toolset menu.
@@ -88,13 +97,13 @@ Toolset saves plain UTF-8 Markdown in `~/Library/Application Support/Toolset/Not
 
 ## Build from source
 
-Requires macOS 26 or later, Swift 6 and a macOS 26 or newer SDK. Use full Xcode for XCTest. The build script can select the installed 26.5 SDK if standalone command line tools lack SwiftUI macros.
+Requires macOS 26 or later, Swift 6 and a macOS 26 or newer SDK. Tests use Swift Testing, which is included in recent standalone Command Line Tools. The build script can select the installed 26.5 SDK if standalone command line tools lack SwiftUI macros.
 
 ```bash
 ./build.sh           # Build into build/Toolset.app
 ./build.sh --run     # Build and launch
 ./build.sh --install # Build, copy to /Applications, and launch
-swift test           # Run the test suite
+./build.sh --test    # Run the Swift Testing suite
 ```
 
 An Apple Development signing identity is optional for local builds and helps macOS retain the Accessibility grant across rebuilds.
