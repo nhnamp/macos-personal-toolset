@@ -59,7 +59,7 @@ struct MessageLauncher: View {
                                 Text(selected.name).font(.headline).lineLimit(1)
                                 Spacer()
                                 Button("Edit") { editor = selected }.help("Edit (⌘E)")
-                                Button("Paste") { use(selected, true) }
+                                Button("Insert") { use(selected, true) }
                             }
                             ScrollView {
                                 Text(verbatim: selected.content).lineSpacing(3).frame(maxWidth: .infinity, alignment: .leading)
@@ -72,7 +72,7 @@ struct MessageLauncher: View {
             HStack {
                 Text("\(results.count) of \(library.items.count)")
                 Spacer()
-                Text("↑↓ Select     ⌘N New     ⌘E Edit     ⌘C Copy     ↩ Paste")
+                Text("↑↓ Select     ⌘N New     ⌘E Edit     ⌘C Copy     ↩ Insert")
             }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 9)
         }.frame(width: 820, height: 480)
         .sheet(item: $editor, onDismiss: { focused = true }) { MessageEditor(library: library, item: $0) }

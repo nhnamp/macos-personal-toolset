@@ -75,11 +75,11 @@ The panel closes when you open a folder, press **Esc**, or switch focus.
 
 ### Quick Messages
 
-Press **⌘⌥X** in a text field to search saved messages by name, keywords, group or content. Vietnamese searches work without accents. Use **↑↓** to preview and **Return** to paste plain text without sending it. **⌘C** copies instead when no search text is selected. **Esc** closes the launcher.
+Press **⌘⌥X** in a text field to search saved messages by name, keywords, group or content. Vietnamese searches work without accents. Use **↑↓** to preview and **Return** to insert plain text without sending it. **⌘C** copies instead when no search text is selected. **Esc** closes the launcher.
 
 Use **⌘N** to create a message, **⌘E** to edit and **⌘S** to save. **⌘,** opens Settings to duplicate, reorder, delete, star or transfer messages. The first nine starred messages in library order get **⌘1–9**. Other messages appear by recent use. Messages are stored locally. JSON exports include full text and usage dates. Import adds new IDs and skips existing ones.
 
-Automatic paste requires Accessibility and a recognizable focused field in the original app. Otherwise the message stays on the clipboard for manual paste. Optional clipboard restoration waits 0.8 seconds and skips restoration if the clipboard changed. Leave it off for slow apps. If the shortcut is unavailable, change it in Settings or use the menu bar.
+**Direct Insert** uses Accessibility to insert at the cursor or replace selected text without accessing the clipboard. When the field rejects direct insertion, **Restore Clipboard** temporarily pastes through ⌘V and restores the previous clipboard after 0.8 seconds unless you copied something else. Clipboard managers may record the temporary prompt. If Accessibility is unavailable, focus changes or the result is uncertain, check the field before using ⌘C to copy manually. If the shortcut is unavailable, change it in Settings or use the menu bar.
 
 ### Notes
 

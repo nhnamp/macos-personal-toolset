@@ -96,7 +96,6 @@ public final class QuickMessages: NSObject, ObservableObject, ToolsetFeature, NS
         used.lastUsed = Date()
         library.save(used)
         panel?.close()
-        PasteDestination.deliver(item.content, to: target, paste: paste,
-                                 restore: UserDefaults.standard.bool(forKey: "QuickMessages.restore"))
+        PasteDestination.deliver(item.content, to: target, paste: paste)
     }
 }

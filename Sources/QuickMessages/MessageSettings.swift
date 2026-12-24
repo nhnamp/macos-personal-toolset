@@ -45,7 +45,6 @@ struct MessageSettings: View {
     @State private var editor: Message?
     @State private var deleting: Message?
     @State private var query = ""
-    @AppStorage("QuickMessages.restore") private var restore = false
 
     var body: some View {
         Section {
@@ -57,12 +56,12 @@ struct MessageSettings: View {
             if !feature.available {
                 Text("Shortcut unavailable. Choose another or use the Toolset menu.").foregroundStyle(.secondary)
             }
-            Toggle("Restore clipboard after automatic paste", isOn: $restore)
+            LabeledContent("Insertion", value: "Direct Insert")
             if !AXIsProcessTrusted() {
-                Button("Allow Accessibility for automatic paste…") { AX.openAccessibilitySettings() }
+                Button("Allow Accessibility for insertion…") { AX.openAccessibilitySettings() }
             }
         } footer: {
-            Text("Return pastes into the previous field. Without Accessibility, use ⌘V after copying. Clipboard restoration is best effort.")
+            Text("Return inserts at the cursor. If the field does not support Direct Insert, Toolset temporarily uses the clipboard and restores it. Use ⌘C to keep a copy.")
         }
         Section {
             HStack {

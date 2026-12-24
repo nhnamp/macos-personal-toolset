@@ -35,58 +35,71 @@ struct PasteDestination {
 
     func activate() { app.activate(options: []) }
 
-    static func deliver(_ text: String, to target: Self?, paste: Bool, restore: Bool) {
-        let board = NSPasteboard.general
-        let previous = paste && restore ? snapshot(board) : nil
-        board.clearContents()
-        guard board.setString(text, forType: .string) else { NSSound.beep(); return }
-        let change = board.changeCount
-        guard paste else { return }
+    private var stillFocused: Bool {
+        guard app.isActive, let field, let current = Self.focus(app) else { return false }
+        return app.isActive && CFEqual(current, field)
+    }
+
+    // AXSelectedText replaces just the selection, or inserts at a collapsed caret.
+    // Never rewrite AXValue, which would replace the whole document.
+    private func insert(_ text: String) -> AXError {
+        guard let field, stillFocused else { return .invalidUIElement }
+        let attribute = kAXSelectedTextAttribute as CFString
+        var writable = DarwinBoolean(false)
+        let check = AXUIElementIsAttributeSettable(field, attribute, &writable)
+        guard check == .success else { return check }
+        guard writable.boolValue else { return .attributeUnsupported }
+        guard stillFocused else { return .invalidUIElement }
+        return AXUIElementSetAttributeValue(field, attribute, text as CFString)
+    }
+
+    private func pasteShortcut() -> Bool {
+        guard let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
+              let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false),
+              app.isActive else { return false }
+        down.flags = .maskCommand
+        up.flags = .maskCommand
+        down.postToPid(app.processIdentifier)
+        up.postToPid(app.processIdentifier)
+        return true
+    }
+
+    static func deliver(_ text: String, to target: Self?, paste: Bool) {
+        guard paste else {
+            if !clipboard.copy(text) { NSSound.beep() }
+            return
+        }
 
         func attempt(_ remaining: Int) {
-            guard board.changeCount == change else { return }
-            guard let target, let field = target.field, !target.app.isTerminated else {
-                copiedNotice()
-                return
-            }
-            if !target.app.isActive && remaining > 0 {
+            if let target, !target.app.isTerminated, !target.app.isActive, remaining > 0 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.04) { attempt(remaining - 1) }
                 return
             }
-            guard target.app.isActive, let now = focus(target.app), CFEqual(now, field),
-                  target.app.isActive, board.changeCount == change,
-                  let down = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: true),
-                  let up = CGEvent(keyboardEventSource: nil, virtualKey: CGKeyCode(kVK_ANSI_V), keyDown: false)
-            else { copiedNotice(); return }
-            down.flags = .maskCommand
-            up.flags = .maskCommand
-            down.postToPid(target.app.processIdentifier)
-            up.postToPid(target.app.processIdentifier)
-            if let previous {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                    guard board.changeCount == change else { return }
-                    board.clearContents()
-                    if !previous.isEmpty { board.writeObjects(previous) }
-                }
+            guard let target, deliverInsert(target.insert(text), fallback: {
+                target.stillFocused && clipboard.paste(text, canPaste: { target.stillFocused }, send: target.pasteShortcut)
+            }) else {
+                insertionNotice()
+                return
             }
         }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.08) { attempt(10) }
     }
 
-    private static func snapshot(_ board: NSPasteboard) -> [NSPasteboardItem]? {
-        var copies: [NSPasteboardItem] = []
-        for item in board.pasteboardItems ?? [] {
-            let copy = NSPasteboardItem()
-            for type in item.types {
-                guard let data = item.data(forType: type), copy.setData(data, forType: type) else { return nil }
-            }
-            copies.append(copy)
+    private static let clipboard = RestoringClipboard(.general)
+
+    static func deliverInsert(_ result: AXError, fallback: () -> Bool) -> Bool {
+        switch result {
+        case .success: return true
+        case .attributeUnsupported, .notImplemented, .actionUnsupported, .illegalArgument:
+            return fallback()
+        default:
+            // A timeout may mean the app inserted the text but failed to reply.
+            return false
         }
-        return copies
     }
 
-    private static func copiedNotice() {
-        let label = NSTextField(labelWithString: "Message copied. Press ⌘V to paste.")
+    private static func insertionNotice() {
+        let label = NSTextField(labelWithString: "Check the field. Reopen and use ⌘C to copy.")
         label.alignment = .center
         let notice = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 320, height: 48),
                              styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
