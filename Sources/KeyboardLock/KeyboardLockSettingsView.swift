@@ -9,7 +9,7 @@ struct KeyboardLockSettingsView: View {
             Section("Keys") {
                 LabeledContent("Lock the keyboard", value: "Hold ⌘ ⇧ L for 3 s")
                 LabeledContent("Unlock", value: "Click the lock, then wait 3 s")
-                Button("Lock Now") { lock.lockNow() }
+                Button("Lock Now") { lock.lockNow() }.buttonStyle(.glassProminent)
             }
         }
     }

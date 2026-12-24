@@ -66,6 +66,7 @@ final class LockRingView: NSView {
 /// The windows of Keyboard Lock: a small indicator while the user holds the shortcut,
 /// and a dark window on each display while the keyboard is locked.
 final class LockOverlay {
+    private var rings: [LockRingView] = []
     private var holdPanel: NSPanel?
     private var lockPanels: [NSPanel] = []
 
@@ -78,17 +79,12 @@ final class LockOverlay {
             let frame = NSRect(x: screen.frame.midX - size.width / 2, y: screen.frame.midY - size.height / 2, width: size.width, height: size.height)
             let panel = Self.makePanel(frame: frame)
             panel.ignoresMouseEvents = true
-            let backdrop = NSVisualEffectView(frame: NSRect(origin: .zero, size: size))
-            backdrop.material = .hudWindow
-            backdrop.state = .active
-            backdrop.wantsLayer = true
-            backdrop.layer?.cornerRadius = 24
-            backdrop.addSubview(LockRingView(frame: backdrop.bounds))
-            panel.contentView = backdrop
+            let ring = LockRingView(frame: NSRect(origin: .zero, size: size))
+            panel.contentView = Self.glass(for: ring)
             panel.orderFrontRegardless()
             holdPanel = panel
         }
-        guard let ring = holdPanel?.contentView?.subviews.first as? LockRingView else { return }
+        guard let ring = (holdPanel?.contentView as? NSGlassEffectView)?.contentView as? LockRingView else { return }
         ring.progress = progress
         ring.caption = caption
     }
@@ -105,10 +101,13 @@ final class LockOverlay {
         lockPanels = NSScreen.screens.map { screen in
             let panel = Self.makePanel(frame: screen.frame)
             panel.backgroundColor = NSColor(white: 0, alpha: 0.6)
-            let ring = LockRingView(frame: NSRect(origin: .zero, size: screen.frame.size))
+            let ring = LockRingView(frame: NSRect(x: 0, y: 0, width: 360, height: 220))
+            rings.append(ring)
             ring.isLocked = true
             ring.onClick = onClick
-            panel.contentView = ring
+            let glass = Self.glass(for: ring)
+            glass.setFrameOrigin(NSPoint(x: (screen.frame.width - 360) / 2, y: (screen.frame.height - 220) / 2))
+            panel.contentView?.addSubview(glass)
             panel.orderFrontRegardless()
             return panel
         }
@@ -118,7 +117,7 @@ final class LockOverlay {
     static let lockedCaption = "The keyboard is locked.\nClick the lock to unlock it."
 
     func updateLock(progress: Double?, caption: String) {
-        for case let ring as LockRingView in lockPanels.map(\.contentView) {
+        for ring in rings {
             ring.progress = progress
             ring.caption = caption
         }
@@ -127,9 +126,16 @@ final class LockOverlay {
     func hideLock() {
         lockPanels.forEach { $0.orderOut(nil) }
         lockPanels = []
+        rings = []
     }
 
-    // MARK: Helpers
+    private static func glass(for ring: LockRingView) -> NSGlassEffectView {
+        let glass = NSGlassEffectView(frame: ring.frame)
+        glass.cornerRadius = 32
+        glass.contentView = ring
+        glass.appearance = NSAppearance(named: .darkAqua)
+        return glass
+    }
 
     /// A panel above all windows, on every Space and over full-screen apps. A click does not activate Toolset.
     private static func makePanel(frame: NSRect) -> NSPanel {

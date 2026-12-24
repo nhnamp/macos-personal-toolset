@@ -15,15 +15,29 @@ struct DockSwipeRelease {
     let axis: Axis
     let progress: Double
     let velocity: Double
-    private let bytes: [UInt8]
+    private let data: Data
     private let velocityOffset: Int
 
     init?(_ event: CGEvent) {
         guard let data = event.data else { return nil }
-        self.init(bytes: Array(data as Data))
+        self.init(data: data as Data)
     }
 
     init?(bytes: [UInt8]) {
+        self.init(data: Data(bytes))
+    }
+
+    private init?(data: Data) {
+        guard let release = data.withUnsafeBytes({ Self.parse($0) }) else { return nil }
+        self.data = data
+        axis = release.axis
+        progress = release.progress
+        velocity = release.velocity
+        velocityOffset = release.offset
+    }
+
+    private static func parse(_ bytes: UnsafeRawBufferPointer)
+        -> (axis: Axis, progress: Double, velocity: Double, offset: Int)? {
         let minimumPayloadLength = Self.queueHeaderLength + Self.swipeRecordLength + Self.velocityRecordLength
         guard bytes.count >= 8 + minimumPayloadLength, bytes.prefix(4).elementsEqual([0, 0, 0, 2]) else {
             return nil
@@ -49,34 +63,33 @@ struct DockSwipeRelease {
 
             // IOHID records start with a 16-byte common header. Velocity is X, Y, Z.
             let offset = velocityRecord + 16 + (axis == .vertical ? 4 : 0)
-            self.axis = axis
-            progress = Self.decode(bytes, at: swipe + 36)
-            velocity = Self.decode(bytes, at: offset)
-            self.bytes = bytes
-            velocityOffset = offset
-            return
+            return (axis, decode(bytes, at: swipe + 36), decode(bytes, at: offset), offset)
         }
         return nil
     }
 
     func replacingVelocity(with speed: Double) -> CGEvent? {
-        CGEvent(withDataAllocator: nil, data: Data(bytes(replacingVelocityWith: speed)) as CFData)
+        CGEvent(withDataAllocator: nil, data: updatedData(speed) as CFData)
     }
 
     func bytes(replacingVelocityWith speed: Double) -> [UInt8] {
+        Array(updatedData(speed))
+    }
+
+    private func updatedData(_ speed: Double) -> Data {
         let fixed = UInt32(bitPattern: Int32(speed * Self.fixedPointScale))
-        var updated = bytes
+        var updated = data
         for byte in 0..<4 {
             updated[velocityOffset + byte] = UInt8(truncatingIfNeeded: fixed >> (byte * 8))
         }
         return updated
     }
 
-    private static func decode(_ bytes: [UInt8], at index: Int) -> Double {
+    private static func decode(_ bytes: UnsafeRawBufferPointer, at index: Int) -> Double {
         Double(Int32(bitPattern: readWord(bytes, at: index))) / fixedPointScale
     }
 
-    private static func readWord(_ bytes: [UInt8], at index: Int) -> UInt32 {
+    private static func readWord(_ bytes: UnsafeRawBufferPointer, at index: Int) -> UInt32 {
         UInt32(bytes[index]) | UInt32(bytes[index + 1]) << 8
             | UInt32(bytes[index + 2]) << 16 | UInt32(bytes[index + 3]) << 24
     }

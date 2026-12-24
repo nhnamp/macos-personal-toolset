@@ -1,149 +1,107 @@
 import AppKit
 import SwiftUI
-import ToolsetCore
 
 struct FolderLauncher: View {
-    enum Filter: Hashable {
-        case all
-        case group(UUID?)
-    }
-
-    @ObservedObject var library: FolderLibrary
+    let search: FolderSearch
     weak var panel: LauncherPanel?
     let open: (SavedFolder) -> Void
     let manage: () -> Void
     @State private var query = ""
-    @State private var filter = Filter.all
-    @State private var selection: UUID?
-    @FocusState private var searchFocused: Bool
-
-    private var groups: [UUID?] {
-        if case .group(let id) = filter { return [id] }
-        return library.groupIDs
-    }
-
-    private var terms: [Substring] { query.split(whereSeparator: \.isWhitespace) }
-
-    private func matches(in group: UUID?) -> [SavedFolder] {
-        library.folders(in: group).filter { folder in
-            terms.allSatisfy { term in
-                folder.name.localizedStandardContains(String(term))
-                    || folder.path.localizedStandardContains(String(term))
-            }
-        }
-    }
-
-    private var results: [SavedFolder] { groups.flatMap { matches(in: $0) } }
-    private var resultIDs: [UUID] { results.map(\.id) }
+    @State private var results: [FolderSearch.Item] = []
+    @State private var selection = 0
+    @FocusState private var focused: Bool
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 10) {
+            HStack(spacing: 12) {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
-                TextField("Search folders", text: $query)
-                    .textFieldStyle(.plain)
-                    .focused($searchFocused)
-                Picker("Group", selection: $filter) {
-                    Text("All Groups").tag(Filter.all)
-                    ForEach(library.groupIDs, id: \.self) { id in
-                        Text(library.groupName(id)).tag(Filter.group(id))
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
+                TextField("Search by folder, group or path", text: Binding(
+                    get: { query }, set: { query = $0; results = search.matches($0); selection = 0 }
+                ))
+                .textFieldStyle(.plain).font(.title3).focused($focused)
+                Button(action: manage) { Image(systemName: "gearshape") }
+                    .buttonStyle(.glass).buttonBorderShape(.circle).help("Manage folders (⌘,)")
             }
-            .padding(12)
+            .padding(16)
             Divider()
-
             if results.isEmpty {
-                VStack(spacing: 10) {
-                    Text(library.contents.folders.isEmpty ? "No saved folders" : "No matching folders")
-                        .foregroundStyle(.secondary)
-                    if library.contents.folders.isEmpty {
-                        Button("Manage Folders…", action: manage)
-                    }
+                ContentUnavailableView {
+                    Label(search.items.isEmpty ? "No saved folders" : "No matching folders", systemImage: "folder")
+                } actions: {
+                    Button("Manage Folders…", action: manage)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 3) {
-                            ForEach(groups, id: \.self) { id in
-                                let folders = matches(in: id)
-                                if !folders.isEmpty {
-                                    Text(library.groupName(id))
-                                        .font(.caption)
-                                        .foregroundStyle(.secondary)
-                                        .padding(.horizontal, 8)
-                                        .padding(.top, 6)
-                                    ForEach(folders) { folder in
-                                        row(folder).id(folder.id)
-                                    }
-                                }
+                        LazyVStack(spacing: 2) {
+                            ForEach(results) { item in
+                                row(item, selected: results.indices.contains(selection) && results[selection].id == item.id)
                             }
-                        }
-                        .padding(8)
+                        }.padding(8)
                     }
-                    .onChange(of: selection) { _, id in
-                        if let id { proxy.scrollTo(id) }
-                    }
+                    .onChange(of: selection) { scroll(proxy) }
+                    .onChange(of: query) { scroll(proxy) }
                 }
             }
+            Divider()
+            HStack {
+                Text("\(results.count) of \(search.items.count)")
+                Spacer()
+                Text("↑↓ Select     ⌘C Copy Path     ↩ Open")
+            }.font(.caption).foregroundStyle(.secondary).padding(.horizontal, 16).padding(.vertical, 9)
         }
-        .frame(width: 520, height: 360)
+        .frame(width: 560, height: 380)
         .onAppear {
-            selection = resultIDs.first
-            searchFocused = true
-            setKeyboardActions()
-        }
-        .onChange(of: query) { selection = resultIDs.first }
-        .onChange(of: filter) { selection = resultIDs.first }
-        .onChange(of: resultIDs) {
-            if !resultIDs.contains(where: { $0 == selection }) {
-                selection = resultIDs.first
+            results = search.items
+            focused = true
+            panel?.openSelection = {
+                if results.indices.contains(selection) { open(results[selection].folder) }
             }
-        }
-        .onChange(of: library.groupIDs) {
-            if case .group(let id) = filter, !library.groupIDs.contains(id) { filter = .all }
+            panel?.moveSelection = { step in
+                selection = max(0, min(selection + step, results.count - 1))
+            }
+            panel?.command = { key in
+                if key == "," { manage(); return true }
+                if key == "c", results.indices.contains(selection) {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setString(results[selection].folder.path, forType: .string)
+                    return true
+                }
+                if let digit = Int(key), let item = search.items.prefix(9).first(where: { $0.shortcut == digit }) {
+                    open(item.folder)
+                    return true
+                }
+                return false
+            }
         }
     }
 
-    private func row(_ folder: SavedFolder) -> some View {
-        Button {
-            open(folder)
-        } label: {
+    private func scroll(_ proxy: ScrollViewProxy) {
+        if results.indices.contains(selection) { proxy.scrollTo(results[selection].id) }
+    }
+
+    private func row(_ item: FolderSearch.Item, selected: Bool) -> some View {
+        Button { open(item.folder) } label: {
             HStack(spacing: 10) {
-                Image(systemName: "folder").font(.title3)
+                Image(systemName: item.folder.pinned == true ? "star.fill" : "folder")
+                    .foregroundStyle(selected ? Color.white : Color.accentColor).frame(width: 20)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(folder.name).lineLimit(1)
-                    Text((folder.path as NSString).abbreviatingWithTildeInPath)
-                        .font(.caption)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .foregroundStyle(selection == folder.id ? AnyShapeStyle(.white) : AnyShapeStyle(.secondary))
-                }
+                    Text(item.folder.name).fontWeight(.medium)
+                    if selected {
+                        Text((item.folder.path as NSString).abbreviatingWithTildeInPath)
+                            .font(.caption).truncationMode(.middle)
+                    }
+                }.layoutPriority(1)
                 Spacer(minLength: 0)
+                Text(item.group).font(.callout).opacity(0.8)
+                if let digit = item.shortcut { Text("⌘\(digit)").monospacedDigit() }
             }
-            .padding(.vertical, 5)
-            .padding(.horizontal, 8)
-            .foregroundStyle(selection == folder.id ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
-            .background(selection == folder.id ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .lineLimit(1).padding(.horizontal, 10).frame(height: 44)
+            .foregroundStyle(selected ? Color.white : Color.primary)
+            .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 12))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityAddTraits(selection == folder.id ? .isSelected : [])
-    }
-
-    private func setKeyboardActions() {
-        panel?.openSelection = {
-            if let folder = results.first(where: { $0.id == selection }) { open(folder) }
-        }
-        panel?.moveSelection = { offset in
-            let ids = resultIDs
-            guard !ids.isEmpty else { return }
-            let current = ids.firstIndex(where: { $0 == selection }) ?? (offset > 0 ? -1 : ids.count)
-            let next = min(max(current + offset, 0), ids.count - 1)
-            selection = ids[next]
-        }
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

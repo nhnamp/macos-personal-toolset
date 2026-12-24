@@ -4,25 +4,12 @@ import ApplicationServices
 /// Private macOS functions. The toolset finds them at run time with `dlsym`.
 /// If a future macOS removes one, its value is nil and the features fall back to public APIs.
 public enum PrivateAPIs {
-    public typealias GetWindowFunction = @convention(c) (AXUIElement, UnsafeMutablePointer<CGWindowID>) -> AXError
-
-    public typealias CreateWithRemoteTokenFunction = @convention(c) (CFData) -> Unmanaged<AXUIElement>?
     public typealias GetProcessForPIDFunction = @convention(c) (pid_t, UnsafeMutablePointer<ProcessSerialNumber>) -> OSStatus
     public typealias SetFrontProcessFunction = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, CGWindowID, UInt32) -> CGError
-    public typealias PostEventRecordFunction = @convention(c) (UnsafeMutablePointer<ProcessSerialNumber>, UnsafeMutablePointer<UInt8>) -> CGError
 
-    /// Gives the window server ID (`CGWindowID`) of an Accessibility window.
-    public static let getWindow: GetWindowFunction? = load("_AXUIElementGetWindow")
-    /// Makes an Accessibility element from a token. This finds windows on other Spaces.
-    public static let createWithRemoteToken: CreateWithRemoteTokenFunction? = load("_AXUIElementCreateWithRemoteToken")
     public static let getProcessForPID: GetProcessForPIDFunction? = load("GetProcessForPID")
     /// Brings a process and one of its windows to the front, on any Space.
     public static let setFrontProcess: SetFrontProcessFunction? = load("_SLPSSetFrontProcessWithOptions")
-    /// Sends a raw event record to a process.
-    public static let postEventRecord: PostEventRecordFunction? = load("SLPSPostEventRecordTo")
-
-    public static var canFindWindowsOnAllSpaces: Bool { getWindow != nil && createWithRemoteToken != nil }
-    public static var canFocusAcrossSpaces: Bool { getProcessForPID != nil && setFrontProcess != nil && postEventRecord != nil }
 
     public typealias MainWindowServerConnectionFunction = @convention(c) () -> UInt32
     public typealias CopyManagedDisplaySpacesFunction = @convention(c) (UInt32) -> Unmanaged<CFArray>?

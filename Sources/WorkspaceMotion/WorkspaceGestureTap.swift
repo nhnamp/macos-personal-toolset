@@ -10,6 +10,7 @@ final class WorkspaceGestureTap {
     var missionControlVelocity = 200.0
     var spacesVelocity = 80.0
 
+    var isRunning: Bool { tap != nil }
     private var tap: CFMachPort?
     private var source: CFRunLoopSource?
 
@@ -53,26 +54,25 @@ final class WorkspaceGestureTap {
               release.progress.sign == release.velocity.sign
         else { return nil }
 
+        let horizontal = release.axis == .horizontal
+        let speed = horizontal ? spacesVelocity : missionControlVelocity
+        guard horizontal ? spacesEnabled : missionControlEnabled,
+              abs(release.velocity) < speed else { return nil }
+
         let naturalScrolling = CFPreferencesCopyAppValue(
             "com.apple.swipescrolldirection" as CFString, kCFPreferencesAnyApplication
         ) as? Bool ?? true
 
-        let speed: Double
         switch release.axis {
         case .horizontal:
-            guard spacesEnabled else { return nil }
             let direction = ((release.progress < 0) == naturalScrolling) ? 1 : -1
             guard let location = CGEvent(source: nil)?.location,
                   hasAdjacentSpace(direction: direction, at: location) else { return nil }
-            speed = spacesVelocity
         case .vertical:
-            guard missionControlEnabled else { return nil }
             let opensMissionControl = (release.progress > 0) == naturalScrolling
             guard opensMissionControl || isMissionControlVisible() else { return nil }
-            speed = missionControlVelocity
         }
 
-        guard abs(release.velocity) < speed else { return nil }
         return release.replacingVelocity(with: release.velocity < 0 ? -speed : speed)
     }
 

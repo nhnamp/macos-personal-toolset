@@ -1,41 +1,46 @@
 import AppKit
-import ApplicationServices
 import HiDPI
 import KeyboardLock
 import Mouse
+import Notes
 import QuickFolders
-import SessionMonitor
 import SwiftUI
 import ToolsetCore
-import WindowSwitcher
 import WorkspaceMotion
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
-    private let focus = FocusTracker()
+final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let notes = Notes()
+    private let keyboard = KeyboardLock()
+    private let motion = WorkspaceMotion()
     private let displays = DisplayWatcher()
     private let settingsSelection = SettingsSelection()
     private lazy var quickFolders = QuickFolders { [weak self] in
         self?.openQuickFoldersSettings()
     }
-    private let sessionMonitor = SessionMonitor()
     private lazy var registry = FeatureRegistry(features: [
         HiDPI(watcher: displays),
-        WindowSwitcher(focus: focus),
         Mouse(),
-        WorkspaceMotion(),
-        KeyboardLock(),
+        motion,
+        keyboard,
+        notes,
         quickFolders,
-        sessionMonitor,
     ])
     private var statusItem: NSStatusItem?
     private var settingsWindow: NSWindow?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        // A frozen app must not freeze the toolset. Each Accessibility call waits 0.5 s at most.
-        AXUIElementSetMessagingTimeout(AXUIElementCreateSystemWide(), 0.5)
+        notes.settings = { [weak self] in
+            self?.settingsSelection.id = "notes"
+            self?.openSettings()
+        }
         setUpStatusItem()
         installMainMenu()
-        registry.startAll()
+        motion.permissionNeedsChanged = { [weak self] in self?.registry.refreshPermissions() }
+        registry.refreshPermissions()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        registry.refreshPermissions()
     }
 
     /// Opening the app again (from Spotlight or Raycast) shows the settings.
@@ -48,12 +53,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let status = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         status.button?.image = ToolsetGlyph.menuBarImage
         let menu = NSMenu()
+        menu.delegate = self
         menu.autoenablesItems = false
-        menu.addItem(item("Settings…", #selector(openSettings), key: ","))
-        menu.addItem(NSMenuItem(title: "Quit Toolset", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        menuNeedsUpdate(menu)
         status.menu = menu
         statusItem = status
     }
+
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        notes.savePendingChanges() ? .terminateNow : .terminateCancel
+    }
+
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        if registry.isOn(notes) {
+            menu.addItem(item("New Note", #selector(newNote)))
+            menu.addItem(item("Show Notes", #selector(showNotes)))
+        }
+        if registry.isOn(quickFolders) {
+            menu.addItem(item("Quick Folders", #selector(showFolders)))
+        }
+        if registry.isOn(keyboard) && registry.isTrusted {
+            menu.addItem(item("Lock Keyboard", #selector(lockKeyboard)))
+        }
+        if menu.items.count > 0 { menu.addItem(.separator()) }
+        menu.addItem(item("Settings…", #selector(openSettings), key: ","))
+        menu.addItem(NSMenuItem(title: "Quit Toolset", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+    }
+
+    @objc private func newNote() { notes.newNote() }
+    @objc private func showNotes() { notes.showLast() }
+    @objc private func showFolders() { quickFolders.showLauncher() }
+    @objc private func lockKeyboard() { keyboard.lockNow() }
 
     private func item(_ title: String, _ action: Selector, key: String = "") -> NSMenuItem {
         let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
@@ -67,6 +98,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     @objc private func openSettings() {
+        registry.refreshPermissions()
         if settingsWindow == nil {
             settingsWindow = makeSettingsWindow()
         }
@@ -82,6 +114,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     /// Without the Settings window, Toolset lives in the menu bar only.
     func windowWillClose(_ notification: Notification) {
         guard notification.object as? NSWindow === settingsWindow else { return }
+        settingsWindow = nil
         NSApp.setActivationPolicy(.accessory)
     }
 
@@ -93,6 +126,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         appMenu.addItem(withTitle: "Close Window", action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w")
         appMenu.addItem(withTitle: "Quit Toolset", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         let editMenu = NSMenu(title: "Edit")
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(withTitle: "Redo", action: Selector(("redo:")), keyEquivalent: "Z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
         editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
         editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
         let mainMenu = NSMenu()
@@ -128,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         window.toolbar = NSToolbar(identifier: "ToolsetSettings")
         window.toolbarStyle = .unified
         window.titlebarSeparatorStyle = .none
-        window.setContentSize(NSSize(width: 720, height: 520))
+        window.setContentSize(NSSize(width: 760, height: 560))
         window.isReleasedWhenClosed = false
         window.delegate = self
         window.setFrameAutosaveName("ToolsetSettings")

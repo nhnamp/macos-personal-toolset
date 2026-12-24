@@ -8,17 +8,35 @@ struct QuickFoldersSettings: View {
     @State private var groupEditor: FolderGroup?
     @State private var groupToDelete: FolderGroup?
 
+    @State private var filter = ""
+    @State private var collapsed = Set<UUID?>()
+
     var body: some View {
+        let grouped = Dictionary(grouping: library.ordered, by: \.groupID)
         Group {
             Section {
                 LabeledContent("Open Quick Folders", value: shortcutAvailable ? "⌘⌥F" : "Shortcut unavailable")
-                Picker("Sort folders", selection: $library.contents.order) {
-                    ForEach(FolderOrder.allCases) { Text($0.rawValue).tag($0) }
-                }
                 HStack {
-                    Button("Add Folder…") { addFolder() }
-                    Button("Add Group…") { groupEditor = FolderGroup(name: "") }
-                }
+                    HStack {
+                        Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                        TextField("Filter folders", text: $filter)
+                            .textFieldStyle(.plain)
+                    }
+                    .padding(6)
+                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 7))
+                    .frame(minWidth: 110, maxWidth: .infinity)
+                    Picker("Sort", selection: $library.contents.order) {
+                        ForEach(FolderOrder.allCases) { Text($0.rawValue).tag($0) }
+                    }.labelsHidden().fixedSize()
+                    Menu("Add") {
+                        Button("Folders…") { addFolders(to: nil) }
+                        Button("Group…") { groupEditor = FolderGroup(name: "") }
+                    }.buttonStyle(.glass).fixedSize()
+                }.frame(height: 34)
+                Label("Drop folders from Finder here or onto a group. Star favorites for quick access.", systemImage: "folder.badge.plus")
+                    .font(.callout).foregroundStyle(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.vertical, 4)
+                    .dropDestination(for: URL.self) { urls, _ in library.add(urls, to: nil); return true }
             }
             .sheet(item: $folderEditor) { folder in
                 FolderEditor(library: library, folder: folder)
@@ -35,29 +53,18 @@ struct QuickFoldersSettings: View {
                 Text("Folders in \(group.name) will move to Ungrouped.")
             }
 
-            ForEach(library.groupIDs, id: \.self) { groupID in
-                Section {
-                    let folders = library.folders(in: groupID)
-                    ForEach(folders) { folder in
-                        folderRow(folder, siblings: folders)
-                    }
-                    if folders.isEmpty {
-                        Text("No folders").foregroundStyle(.secondary)
-                    }
-                } header: {
-                    HStack {
-                        Text(library.groupName(groupID))
-                        Spacer()
-                        if let group = library.contents.groups.first(where: { $0.id == groupID }) {
-                            Menu {
-                                Button("Rename Group…") { groupEditor = group }
-                                Button("Delete Group…", role: .destructive) { groupToDelete = group }
-                            } label: {
-                                Image(systemName: "ellipsis.circle")
+            Section {
+                ForEach(library.groupIDs, id: \.self) { id in
+                    let name = library.groupName(id)
+                    let folders = grouped[id] ?? []
+                    let visible = filter.isEmpty || name.localizedStandardContains(filter) ? folders :
+                        folders.filter { $0.name.localizedStandardContains(filter) || $0.path.localizedStandardContains(filter) }
+                    if filter.isEmpty || !visible.isEmpty {
+                        groupHeader(id, name: name, count: visible.count)
+                        if !collapsed.contains(id) || !filter.isEmpty {
+                            ForEach(visible) { folder in
+                                folderRow(folder, siblings: folders)
                             }
-                            .menuStyle(.borderlessButton)
-                            .fixedSize()
-                            .accessibilityLabel("Manage \(group.name)")
                         }
                     }
                 }
@@ -65,16 +72,52 @@ struct QuickFoldersSettings: View {
         }
     }
 
-    private func addFolder() {
-        guard let url = chooseFolder() else { return }
-        var folder = SavedFolder(name: url.lastPathComponent, path: url.path)
-        folder.setLocation(url)
-        folderEditor = folder
+    private func groupHeader(_ id: UUID?, name: String, count: Int) -> some View {
+        HStack {
+            Button {
+                if !collapsed.insert(id).inserted { collapsed.remove(id) }
+            } label: {
+                Image(systemName: collapsed.contains(id) && filter.isEmpty ? "chevron.right" : "chevron.down")
+                    .frame(width: 14)
+                Text(name).fontWeight(.semibold)
+                Text("\(count)").foregroundStyle(.secondary)
+            }.buttonStyle(.plain).disabled(!filter.isEmpty)
+            Spacer()
+            Button { addFolders(to: id) } label: { Image(systemName: "plus") }
+                .buttonStyle(.borderless).help("Add folders to \(name)")
+            if let group = library.contents.groups.first(where: { $0.id == id }) {
+                Menu {
+                    Button("Rename Group…") { groupEditor = group }
+                    Button("Delete Group…", role: .destructive) { groupToDelete = group }
+                } label: { Image(systemName: "ellipsis.circle") }
+                .menuStyle(.borderlessButton).fixedSize().accessibilityLabel("Manage \(name)")
+            }
+        }
+        .contentShape(Rectangle())
+        .dropDestination(for: URL.self) { urls, _ in
+            if let source = draggedFolder(urls) { return library.assign(source, to: id) }
+            library.add(urls, to: id)
+            return true
+        }
     }
 
-    @ViewBuilder
+    private func draggedFolder(_ urls: [URL]) -> UUID? {
+        guard urls.count == 1, let url = urls.first, url.scheme == "toolset-folder" else { return nil }
+        return UUID(uuidString: url.lastPathComponent)
+    }
+
+    private func addFolders(to group: UUID?) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.allowsMultipleSelection = true
+        panel.prompt = "Add"
+        if panel.runModal() == .OK { library.add(panel.urls, to: group) }
+    }
+
     private func folderRow(_ folder: SavedFolder, siblings: [SavedFolder]) -> some View {
         let row = HStack {
+            Image(systemName: "folder").foregroundStyle(.secondary).padding(.leading, 16)
             VStack(alignment: .leading, spacing: 2) {
                 Text(folder.name)
                 Text((folder.path as NSString).abbreviatingWithTildeInPath)
@@ -83,7 +126,18 @@ struct QuickFoldersSettings: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
             }
+            .contentShape(Rectangle())
+            .onTapGesture(count: 2) { folderEditor = folder }
             Spacer()
+            Button {
+                var changed = folder
+                changed.pinned = folder.pinned != true
+                library.save(changed)
+            } label: {
+                Image(systemName: folder.pinned == true ? "star.fill" : "star")
+                    .foregroundStyle(folder.pinned == true ? Color.orange : Color.secondary)
+            }
+            .buttonStyle(.borderless).help(folder.pinned == true ? "Unpin" : "Pin")
             Menu {
                 Button("Edit Folder…") { folderEditor = folder }
                 if library.contents.order == .manual, siblings.count > 1 {
@@ -102,15 +156,12 @@ struct QuickFoldersSettings: View {
             .fixedSize()
             .accessibilityLabel("Manage \(folder.name)")
         }
-        if library.contents.order == .manual {
-            row.draggable(folder.id.uuidString)
-                .dropDestination(for: String.self) { items, _ in
-                    guard let item = items.first, let id = UUID(uuidString: item) else { return false }
-                    return library.move(id, to: folder.id)
-                }
-        } else {
-            row
-        }
+        return row.draggable(URL(string: "toolset-folder:///\(folder.id.uuidString)")!)
+            .dropDestination(for: URL.self) { urls, _ in
+                if let id = draggedFolder(urls) { return library.move(id, to: folder.id) }
+                library.add(urls, to: folder.groupID)
+                return true
+            }
     }
 }
 

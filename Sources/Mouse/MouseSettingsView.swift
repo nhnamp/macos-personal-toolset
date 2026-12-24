@@ -6,7 +6,7 @@ struct MouseSettingsView: View {
 
     var body: some View {
         Group {
-            Section("Mouse Wheel") {
+            Section {
                 Toggle("Smooth scrolling", isOn: $mouse.smooth)
                 Picker("Glide", selection: $mouse.smoothness) {
                     ForEach(Smoothness.allCases) { Text($0.title).tag($0) }
@@ -14,14 +14,14 @@ struct MouseSettingsView: View {
                 .pickerStyle(.segmented)
                 .disabled(!mouse.smooth)
                 Toggle("Invert direction", isOn: $mouse.invert)
-            }
-            Section("Hold a Button") {
+            } header: { Label("Mouse Wheel", systemImage: "computermouse") }
+            Section {
                 ForEach(MouseButton.allCases) { button in
                     Picker(button.title, selection: holdBinding(button)) {
                         ForEach(ButtonAction.allCases) { Text($0.title).tag($0) }
                     }
                 }
-            }
+            } header: { Label("Hold a Button", systemImage: "hand.tap") }
         }
     }
 

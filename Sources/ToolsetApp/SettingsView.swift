@@ -7,17 +7,21 @@ final class SettingsSelection: ObservableObject {
     @Published var id = SettingsSelection.general
 }
 
-/// The Settings sidebar: text only, like System Settings.
+private let symbols = [
+    "hidpi": "display", "mouse-scroll": "computermouse", "workspaceMotion": "rectangle.3.group",
+    "keyboard-lock": "keyboard", "quick-folders": "folder", "notes": "note.text"
+]
+
 struct SettingsSidebar: View {
     @ObservedObject var registry: FeatureRegistry
     @ObservedObject var selection: SettingsSelection
 
     var body: some View {
         List(selection: $selection.id) {
-            Text("General").tag(SettingsSelection.general)
+            Label("General", systemImage: "gearshape").tag(SettingsSelection.general)
             Section {
                 ForEach(registry.features, id: \.id) { feature in
-                    Text(feature.title)
+                    Label(feature.title, systemImage: symbols[feature.id] ?? "square.grid.2x2")
                         .foregroundStyle(registry.isOn(feature) ? .primary : .secondary)
                         .tag(feature.id)
                 }
@@ -92,7 +96,10 @@ private struct GeneralPane: View {
             Section("Permissions") {
                 LabeledContent("Accessibility", value: registry.isTrusted ? "Allowed" : "Not allowed")
                 if !registry.isTrusted {
-                    Button("Open Accessibility Settings…") { AX.openAccessibilitySettings() }
+                    Button("Open Accessibility Settings…") {
+                        AX.openAccessibilitySettings()
+                        registry.refreshPermissions(fast: true)
+                    }.buttonStyle(.glass)
                 }
             }
             Section {

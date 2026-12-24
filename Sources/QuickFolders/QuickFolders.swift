@@ -8,6 +8,8 @@ public final class QuickFolders: NSObject, ToolsetFeature, ObservableObject, NSW
     public let title = "Quick Folders"
     public let needsAccessibility = false
 
+    public var isReady: Bool { shortcut != nil }
+
     private let library = FolderLibrary()
     private let manage: () -> Void
     private var panel: LauncherPanel?
@@ -39,20 +41,20 @@ public final class QuickFolders: NSObject, ToolsetFeature, ObservableObject, NSW
         AnyView(QuickFoldersSettings(library: library, shortcutAvailable: shortcutAvailable))
     }
 
-    @objc fileprivate func showLauncher() {
+    @objc public func showLauncher() {
         DispatchQueue.main.async { [weak self] in self?.presentLauncher() }
     }
 
     private func presentLauncher() {
         guard isEnabled else { return }
         if let panel {
-            panel.presentLauncher()
+            if panel.attachedSheet == nil { panel.close() }
             return
         }
-        let panel = LauncherPanel(title: title, size: NSSize(width: 520, height: 360))
+        let panel = LauncherPanel(title: title, size: NSSize(width: 560, height: 380))
         panel.delegate = self
         panel.setLauncherContent(FolderLauncher(
-            library: library, panel: panel, open: { [weak self] in self?.open($0) },
+            search: FolderSearch(library), panel: panel, open: { [weak self] in self?.open($0) },
             manage: { [weak self] in
                 self?.panel?.close()
                 self?.manage()
@@ -64,6 +66,7 @@ public final class QuickFolders: NSObject, ToolsetFeature, ObservableObject, NSW
 
     public func windowWillClose(_ notification: Notification) {
         guard let closing = notification.object as? LauncherPanel, closing === panel else { return }
+        closing.command = nil
         closing.openSelection = nil
         closing.moveSelection = nil
         closing.contentViewController = nil

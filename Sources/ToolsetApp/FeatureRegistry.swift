@@ -8,6 +8,7 @@ final class FeatureRegistry: ObservableObject {
     let features: [ToolsetFeature]
     @Published private(set) var isTrusted = AXIsProcessTrusted()
     private var permissionTimer: Timer?
+    private var requested = false
     private var running: Set<String> = []
 
     init(features: [ToolsetFeature]) {
@@ -22,29 +23,55 @@ final class FeatureRegistry: ObservableObject {
     func setOn(_ feature: ToolsetFeature, _ on: Bool) {
         objectWillChange.send()
         UserDefaults.standard.set(on, forKey: key(feature))
-        on ? startIfAllowed(feature) : stop(feature)
+        refreshPermissions()
     }
 
-    /// Starts the features that are on. The features that need Accessibility start when the permission is there.
-    func startAll() {
-        features.filter(isOn).forEach(startIfAllowed)
-        guard !isTrusted, features.contains(where: \.needsAccessibility) else { return }
-        permissionTimer = AX.whenTrusted { [weak self] in
-            guard let self else { return }
-            self.isTrusted = true
-            self.features.filter(self.isOn).forEach(self.startIfAllowed)
+    func refreshPermissions(fast: Bool = false) {
+        let trusted = AXIsProcessTrusted()
+        if trusted != isTrusted { isTrusted = trusted }
+        var waiting = false
+        for feature in features {
+            let enabled = isOn(feature)
+            let blocked = feature.needsAccessibility && !trusted
+            if enabled && blocked { waiting = true }
+            if enabled && !blocked {
+                if !running.contains(feature.id) || !feature.isReady {
+                    feature.start()
+                    if feature.isReady { running.insert(feature.id) }
+                    else {
+                        running.remove(feature.id)
+                        feature.stop()
+                    }
+                }
+            } else if running.remove(feature.id) != nil {
+                feature.stop()
+            }
+        }
+        guard waiting else {
+            permissionTimer?.invalidate()
+            permissionTimer = nil
+            return
+        }
+        let prompt = !requested
+        if prompt {
+            requested = true
+            AX.requestPermission()
+        }
+        if fast || prompt || permissionTimer == nil {
+            scheduleCheck(until: Date().addingTimeInterval(30))
         }
     }
 
-    private func startIfAllowed(_ feature: ToolsetFeature) {
-        guard !running.contains(feature.id), !feature.needsAccessibility || isTrusted else { return }
-        running.insert(feature.id)
-        feature.start()
-    }
-
-    private func stop(_ feature: ToolsetFeature) {
-        guard running.remove(feature.id) != nil else { return }
-        feature.stop()
+    private func scheduleCheck(until deadline: Date) {
+        permissionTimer?.invalidate()
+        let interval: TimeInterval = Date() < deadline ? 1 : 60
+        let timer = Timer.scheduledTimer(withTimeInterval: interval, repeats: false) { [weak self] _ in
+            guard let self else { return }
+            self.refreshPermissions()
+            if self.permissionTimer != nil { self.scheduleCheck(until: deadline) }
+        }
+        timer.tolerance = interval * 0.2
+        permissionTimer = timer
     }
 
     private func key(_ feature: ToolsetFeature) -> String {

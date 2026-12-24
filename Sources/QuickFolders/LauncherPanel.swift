@@ -1,14 +1,25 @@
+import ToolsetCore
 import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
-public final class LauncherPanel: NSPanel {
-    public var moveSelection: ((Int) -> Void)?
-    public var openSelection: (() -> Void)?
+final class LauncherPanel: NSPanel {
+    var moveSelection: ((Int) -> Void)?
+    var openSelection: (() -> Void)?
+
+    var command: ((String) -> Bool)?
+
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if attachedSheet == nil, event.modifierFlags.intersection([.command, .control, .option, .shift]) == .command,
+           let key = event.charactersIgnoringModifiers,
+           !(key == "c" && ((firstResponder as? NSTextView)?.selectedRange().length ?? 0) > 0),
+           command?(key) == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
 
     private var isClosing = false
 
-    public init(title: String, size: NSSize) {
+    init(title: String, size: NSSize) {
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                    backing: .buffered, defer: false)
         self.title = title
@@ -31,19 +42,18 @@ public final class LauncherPanel: NSPanel {
                                   name: NSApplication.didResignActiveNotification, object: NSApp)
     }
 
-    public override var canBecomeKey: Bool { true }
+    override var canBecomeKey: Bool { true }
 
-    public func setLauncherContent<Content: View>(_ content: Content) {
+    func setLauncherContent<Content: View>(_ content: Content) {
         contentViewController = NSHostingController(rootView: content
-            .background(.background)
-            .clipShape(RoundedRectangle(cornerRadius: 14)))
+            .glassEffect(.regular, in: .rect(cornerRadius: 26)))
     }
 
-    public func presentLauncher() {
+    func presentLauncher() {
         presentInFront()
     }
 
-    public override func close() {
+    override func close() {
         guard !isClosing else { return }
         isClosing = true
         if let attachedSheet { endSheet(attachedSheet, returnCode: .cancel) }
@@ -74,7 +84,7 @@ public final class LauncherPanel: NSPanel {
         return false
     }
 
-    public override func sendEvent(_ event: NSEvent) {
+    override func sendEvent(_ event: NSEvent) {
         let modifiers = event.modifierFlags.intersection([.command, .control, .option, .shift])
         let composing = (firstResponder as? NSTextView)?.hasMarkedText() == true
         if event.type == .keyDown && modifiers.isEmpty && !composing && attachedSheet == nil {

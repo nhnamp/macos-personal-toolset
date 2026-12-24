@@ -9,11 +9,13 @@ public protocol ToolsetFeature: AnyObject {
     var title: String { get }
     /// One line under the title in Settings.
     var summary: String? { get }
-    /// True when the feature reads or controls other apps' windows.
+    /// True when the current settings require Accessibility.
     var needsAccessibility: Bool { get }
     /// Whether the host supplies a shared switch above the feature settings.
     var showsEnableToggle: Bool { get }
 
+    /// Features that can detect a failed registration may retry on the next activation.
+    var isReady: Bool { get }
     func start()
     func stop()
     /// The `Section`s of the feature's settings pane. The host puts them in a grouped `Form`,
@@ -22,6 +24,7 @@ public protocol ToolsetFeature: AnyObject {
 }
 
 public extension ToolsetFeature {
+    var isReady: Bool { true }
     var summary: String? { nil }
     var showsEnableToggle: Bool { true }
 }

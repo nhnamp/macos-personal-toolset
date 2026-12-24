@@ -30,7 +30,11 @@ enum MotionSpeed: String, CaseIterable {
 public final class WorkspaceMotion: ObservableObject, ToolsetFeature {
     public let id = "workspaceMotion"
     public let title = "Workspace Motion"
-    public let needsAccessibility = true
+    public var needsAccessibility: Bool {
+        WorkspaceGestureTap.isSupported && (missionControlEnabled || spacesEnabled)
+    }
+    public var isReady: Bool { !needsAccessibility || gestures.isRunning }
+    public var permissionNeedsChanged: (() -> Void)?
     public let showsEnableToggle = false
 
     private static let missionControlKey = "WorkspaceMotion.missionControl"
@@ -102,7 +106,7 @@ public final class WorkspaceMotion: ObservableObject, ToolsetFeature {
                     enabledKey: WorkspaceMotion.spacesKey, speedKey: WorkspaceMotion.spacesSpeedKey
                 ))
                 .disabled(!WorkspaceGestureTap.isSupported)
-            }
+            } header: { Label("Animation Speed", systemImage: "rectangle.3.group") }
             .onAppear { feature.dockSpeed = DockMotion.speed }
             .alert("Couldn’t apply Dock timing", isPresented: $showDockError) {
                 Button("OK", role: .cancel) {}
@@ -113,45 +117,25 @@ public final class WorkspaceMotion: ObservableObject, ToolsetFeature {
             enabled: Binding<Bool>, speed: Binding<MotionSpeed>, enabledKey: String, speedKey: String
         ) -> Binding<MotionSpeed> {
             Binding(get: { enabled.wrappedValue ? speed.wrappedValue : .off }, set: { level in
+                let neededPermission = feature.needsAccessibility
                 enabled.wrappedValue = level != .off
                 UserDefaults.standard.set(enabled.wrappedValue, forKey: enabledKey)
                 if level != .off {
                     speed.wrappedValue = level
                     UserDefaults.standard.set(level.rawValue, forKey: speedKey)
                 }
+                if neededPermission != feature.needsAccessibility {
+                    feature.permissionNeedsChanged?()
+                }
                 feature.updateGestureTap()
             })
         }
 
         private func speedRow(_ name: String, speed: Binding<MotionSpeed>) -> some View {
-            let levels = MotionSpeed.allCases
-            let position = Binding<Double>(
-                get: { Double(levels.firstIndex(of: speed.wrappedValue) ?? 0) },
-                set: { speed.wrappedValue = levels[Int($0.rounded())] }
-            )
-
-            return HStack {
-                Text(name)
-                Spacer(minLength: 16)
-                VStack(spacing: 4) {
-                    Slider(value: position, in: 0...Double(levels.count - 1), step: 1)
-                        .labelsHidden()
-                        .accessibilityLabel("\(name) speed")
-                        .accessibilityValue(speed.wrappedValue.rawValue)
-                    HStack {
-                        ForEach(levels, id: \.self) { level in
-                            if level != .off { Spacer(minLength: 0) }
-                            Text(level.rawValue).fixedSize().frame(width: 0)
-                        }
-                    }
-                    .padding(.horizontal, 10)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .accessibilityHidden(true)
-                }
-                .frame(maxWidth: 280)
-                .padding(.trailing, 8)
+            Picker(name, selection: speed) {
+                ForEach(MotionSpeed.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
+            .pickerStyle(.segmented)
         }
     }
 }

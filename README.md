@@ -2,29 +2,28 @@
 
 # macOS Personal Toolset
 
-Toolset is a macOS menu bar app for external displays, window switching, workspace animations, mouse controls, keyboard cleaning, folder shortcuts, and coding sessions.
+Toolset is a macOS menu bar app for external displays, workspace animations, mouse controls, keyboard cleaning, folder shortcuts, and floating notes.
 
 [Download Toolset for Apple silicon](https://github.com/nhnamp/macos-personal-toolset/releases/latest)
 
 | Feature | What it does | Shortcut |
 | --- | --- | --- |
 | [HiDPI](#hidpi) | Selects a HiDPI resolution for an external display | |
-| [Window Switcher](#window-switcher) | Cycles through the current app’s windows | ⌥ Tab |
 | [Workspace Motion](#workspace-motion) | Adjusts Dock, Mission Control, and Spaces animations | |
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
-| [Sessions](#sessions) | Tracks local Claude Code and Codex desktop sessions | ⌘⌥S |
+| [Notes](#notes) | Opens a local Markdown note and restores pinned windows | ⌘⌥T |
 
 ## Getting started
 
-1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. The release is signed with an Apple Development identity and is unnotarized.
+1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.5.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
 2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
-3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Window Switcher, Workspace Motion, Mouse, or Keyboard Lock.
+3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Mission Control and Spaces gestures, Mouse, or Keyboard Lock.
 
 <img src="docs/images/screenshots/settings_general.png" width="720" alt="General settings with Accessibility access and Start at Login">
 
-The menu bar menu contains **Settings…** and **Quit Toolset**. The screenshots use example folders, sessions, and display settings.
+The menu bar offers quick actions for enabled features, **Settings…** and **Quit Toolset**. The screenshots use example folders and display settings. Older screenshots may show features removed from this version.
 
 ## Features
 
@@ -33,13 +32,6 @@ The menu bar menu contains **Settings…** and **Quit Toolset**. The screenshots
 Choose a HiDPI resolution for an external display in Settings. Toolset reapplies the selection at launch and when the display reconnects.
 
 <img src="docs/images/screenshots/settings_hidpi.png" width="720" alt="HiDPI settings for an example external display">
-
-### Window Switcher
-
-Hold **⌥** and press **Tab** to show the frontmost app’s windows in recent order. Press **Tab** again to move through the list, then release **⌥** to focus the selected window. The list can include windows from other Spaces when the required macOS APIs are available.
-
-<img src="docs/images/screenshots/settings_window_switcher.png" width="720" alt="Window Switcher settings and shortcut">
-<img src="docs/images/screenshots/switcher.png" width="600" alt="Window Switcher listing three Finder windows">
 
 ### Mouse
 
@@ -55,7 +47,7 @@ Choose **Off**, **Low**, **Medium**, or **High** independently for Dock, Mission
 
 On macOS 27, Mission Control and Spaces shorten the native trackpad animation after lift-off. Space swipes use the display under the pointer, including full-screen Spaces.
 
-<img src="docs/images/screenshots/settings_workspace_motion.png" width="700" alt="Workspace Motion settings with four-step sliders for Dock, Mission Control, and Spaces">
+<img src="docs/images/screenshots/settings_workspace_motion.png" width="520" alt="Workspace Motion settings with segmented controls for Dock, Mission Control, and Spaces">
 
 ### Keyboard Lock
 
@@ -70,34 +62,33 @@ Once locked, the displays dim. Click the lock and wait three seconds to restore 
 
 ### Quick Folders
 
-In Settings, choose **Add Folder** to pick a folder using the macOS folder picker. Give it a display name and assign it to a group. Use the **More** menus to edit, rename, or remove folders and groups. Sort folders manually or alphabetically.
+In Settings, use **Add → Folders…** or drop folders from Finder onto a group. Click a star to pin a folder. Drag to move a folder between groups or reorder it in Manual mode. Double-click its name to edit it.
 
-<img src="docs/images/screenshots/settings_quick_folders.png" width="720" alt="Quick Folders settings with example Work and Personal groups">
+<img src="docs/images/screenshots/settings_quick_folders.png" width="520" alt="Quick Folders settings with pins and groups">
 
-Press **⌘⌥F** from any app. Start typing to find a folder by name, group, or path. Use the arrow keys and **Return**, or click a result, to open it in Finder.
+Press **⌘⌥F** to open or close the panel. Search by name, group or path. Vietnamese searches also work without diacritics. Use the arrow keys and **Return** to open in Finder. **⌘1–9** opens a pinned folder by its displayed number. **⌘C** copies the saved path if no search text is selected. **⌘,** opens folder settings.
 
-<img src="docs/images/screenshots/quick_folders.png" width="660" alt="Quick Folders launcher with a focused search field and grouped results">
+<img src="docs/images/screenshots/quick_folders.png" width="560" alt="Quick Folders with pinned shortcuts and a selected path">
 
-Press **⌘⌥F** and type a name or path, or use the group filter to narrow the list. Use the arrow keys to select a folder and press **Return** to open it in Finder.
+The panel closes when you open a folder, press **Esc**, or switch focus.
 
-### Sessions
+### Notes
 
-View local coding sessions from the Claude Code and Codex desktop apps. Toolset groups sessions by app and project. Use a session’s menu to customize its group.
+Press **⌘⌥T** to bring back your last note or start writing. Press again to hide it. A pinned note stays visible when focus returns to the previous app. Notes work without Accessibility. If the shortcut is taken, use the Toolset menu.
 
-- **Running** and **Waiting for you** show elapsed time.
-- **Recently completed** sessions leave the list after two hours. Use the checkmark to mark one done immediately.
+<img src="docs/images/screenshots/notes.png" width="420" alt="Pinned note with a Markdown heading and checklist">
 
-<img src="docs/images/screenshots/settings_sessions.png" width="720" alt="Sessions settings showing running, waiting, and recently completed example sessions">
+- **⌘N** creates a separate note. **⌘W** closes the window and keeps its contents.
+- **⌘O** or **⇧⌘F** opens the library. Search titles and text with or without Vietnamese diacritics. **⌘F** searches the active note.
+- **⇧⌘P** keeps the window on top. Use the options menu to favorite a note, select a color or show it on all desktops. Pinning and favorites are independent.
+- Type `# ` or `## ` for headings. **⌘Return** adds or toggles a Markdown checkbox. **⌘+**, **⌘−** and **⌘0** adjust or reset the font size.
+- **⌘,** opens Notes settings. Pinned windows reopen at launch by default.
 
-Press **⌘⌥S** to search sessions. Click a session or select it and press **Return** to open it in Claude or Codex when a desktop link is available. Session monitoring reads local activity and does not require Accessibility.
-
-<img src="docs/images/screenshots/sessions.png" width="660" alt="Sessions launcher showing grouped Claude Code and Codex sessions">
-
-Both quick panels close when you open an item, press **Esc**, or switch focus. The panels have no title bar controls and stay out of the Dock and Mission Control.
+Toolset saves plain UTF-8 Markdown in `~/Library/Application Support/Toolset/Notes/Documents/`. Window settings are stored alongside that directory in JSON files. Notes are local, with no built-in cloud sync or encryption. Back up the entire Notes directory and close the note before editing it externally. To undo deletion, open **Recently Deleted**, select an item and choose **Restore**. Items older than 30 days are removed when browsing the trash.
 
 ## Build from source
 
-Requires macOS 14 or later and Xcode or the Swift 6 command line tools.
+Requires macOS 26 or later, Swift 6 and a macOS 26 or newer SDK. Use full Xcode for XCTest. The build script can select the installed 26.5 SDK if standalone command line tools lack SwiftUI macros.
 
 ```bash
 ./build.sh           # Build into build/Toolset.app
@@ -110,4 +101,4 @@ An Apple Development signing identity is optional for local builds and helps mac
 
 ### macOS compatibility
 
-HiDPI, cross-Space window switching, and some mouse actions rely on private macOS APIs. Availability can change with macOS updates.
+HiDPI, Workspace Motion, and some mouse actions rely on private macOS APIs. Availability can change with macOS updates.
