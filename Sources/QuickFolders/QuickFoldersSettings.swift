@@ -1,9 +1,10 @@
+import ToolsetCore
 import AppKit
 import SwiftUI
 
 struct QuickFoldersSettings: View {
     @ObservedObject var library: FolderLibrary
-    let shortcutAvailable: Bool
+    let shortcut: FeatureShortcut
     @State private var folderEditor: SavedFolder?
     @State private var groupEditor: FolderGroup?
     @State private var groupToDelete: FolderGroup?
@@ -15,7 +16,7 @@ struct QuickFoldersSettings: View {
         let grouped = Dictionary(grouping: library.ordered, by: \.groupID)
         Group {
             Section {
-                LabeledContent("Open Quick Folders", value: shortcutAvailable ? "⌘⌥F" : "Shortcut unavailable")
+                ShortcutPicker(shortcut)
                 HStack {
                     HStack {
                         Image(systemName: "magnifyingglass").foregroundStyle(.secondary)

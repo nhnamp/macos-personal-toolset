@@ -1,3 +1,4 @@
+import ToolsetCore
 import SwiftUI
 
 struct NotesSettings: View {
@@ -8,7 +9,7 @@ struct NotesSettings: View {
 
     var body: some View {
         Section {
-            LabeledContent("Show or hide", value: notes.available ? "⌘⌥T" : "Shortcut unavailable")
+            ShortcutPicker(notes.shortcut)
             Toggle("Restore pinned notes at launch", isOn: $restore)
             Toggle("Show new notes on all desktops", isOn: $spaces)
             Stepper("New note text size · \(Int(size)) pt", value: $size, in: 12...32)

@@ -18,7 +18,9 @@ package final class LauncherPanel: NSPanel {
 
     private var isClosing = false
 
+    private let launcherSize: NSSize
     package init(title: String, size: NSSize) {
+        launcherSize = size
         super.init(contentRect: NSRect(origin: .zero, size: size), styleMask: [.borderless],
                    backing: .buffered, defer: false)
         self.title = title
@@ -28,7 +30,7 @@ package final class LauncherPanel: NSPanel {
         isReleasedWhenClosed = false
         isOpaque = false
         backgroundColor = .clear
-        hasShadow = false
+        hasShadow = true
         if let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main {
             let area = screen.visibleFrame
             setFrameOrigin(NSPoint(x: area.midX - frame.width / 2, y: area.midY - frame.height / 2))
@@ -46,13 +48,21 @@ package final class LauncherPanel: NSPanel {
     package func setLauncherContent<Content: View>(_ content: Content) {
         let radius: CGFloat = 26
         let host = NSHostingController(rootView: content
-            .glassEffect(.regular, in: .rect(cornerRadius: radius, style: .continuous)))
-        // Glass shapes the material. Clip the entire AppKit host, including its subviews.
+            .frame(width: launcherSize.width, height: launcherSize.height)
+            .background(Color(nsColor: .controlBackgroundColor).ignoresSafeArea())
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(Color.primary.opacity(0.28), lineWidth: 1)
+                    .allowsHitTesting(false)
+            })
+        host.sizingOptions = []
         host.view.wantsLayer = true
         host.view.layer?.cornerCurve = .continuous
         host.view.layer?.cornerRadius = radius
         host.view.layer?.masksToBounds = true
+        let origin = frame.origin
         contentViewController = host
+        setFrame(NSRect(origin: origin, size: launcherSize), display: false)
     }
 
     package func presentLauncher() {

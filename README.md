@@ -12,13 +12,15 @@ Toolset is a macOS menu bar app for external displays, workspace animations, mou
 | [Workspace Motion](#workspace-motion) | Adjusts Dock, Mission Control, and Spaces animations | |
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
+| [App Launcher](#app-launcher) | Finds and opens applications | ⌘ Space |
+| [Clipboard History](#clipboard-history) | Previews and pastes recent text and images | ⌘⇧V |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
-| [Quick Messages](#quick-messages) | Searches and pastes saved prompts | ⌘⌥X |
-| [Notes](#notes) | Opens a local Markdown note and restores pinned windows | ⌘⌥T |
+| [Quick Messages](#quick-messages) | Searches and pastes saved prompts | ⌘⌥M |
+| [Notes](#notes) | Opens a local Markdown note and restores pinned windows | ⌘⌥N |
 
 ## Getting started
 
-1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.6.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
+1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.7.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
 2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
 3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Mission Control and Spaces gestures, Mouse, or Keyboard Lock.
 
@@ -61,6 +63,20 @@ Once locked, the displays dim. Click the lock and wait three seconds to restore 
 
 <img src="docs/images/screenshots/lock.png" width="500" alt="Dark keyboard lock overlay showing the unlock control">
 
+### Global shortcuts
+
+In Settings, choose a letter from A–Z for Notes, Quick Folders or Quick Messages. Each shortcut uses ⌘⌥ and a unique letter. Changes apply immediately. **Reset to Default** restores the shortcut listed above. Existing Quick Messages choices are preserved.
+
+### App Launcher
+
+Press ⌘ Space and type part of an application name. Use the arrow keys to select an app and Return to open it. If another app or Spotlight uses the shortcut, release it there and choose **Retry Shortcut** in Toolset settings.
+
+### Clipboard History
+
+Enable Clipboard History in Settings. Allow clipboard access when prompted and grant Accessibility for automatic pasting. Press ⌘⇧V, select a copy with the arrow keys, and press Return to paste it into the previous app. The selected item becomes the current clipboard. Escape closes the panel.
+
+Toolset keeps up to 100 distinct text and image entries for seven days in `~/Library/Application Support/Toolset/Clipboard`. Expired entries are removed while Toolset runs or at next launch. Copies marked concealed or transient are skipped. Unmarked secrets can be stored in readable files. Use **Clear History** before disabling recording if you want to remove saved entries immediately.
+
 ### Quick Folders
 
 In Settings, use **Add → Folders…** or drop folders from Finder onto a group. Click a star to pin a folder. Drag to move a folder between groups or reorder it in Manual mode. Double-click its name to edit it.
@@ -75,7 +91,7 @@ The panel closes when you open a folder, press **Esc**, or switch focus.
 
 ### Quick Messages
 
-Press **⌘⌥X** in a text field to search saved messages by name, keywords, group or content. Vietnamese searches work without accents. Use **↑↓** to preview and **Return** to insert plain text without sending it. **⌘C** copies instead when no search text is selected. **Esc** closes the launcher.
+Press **⌘⌥M** in a text field to search saved messages by name, keywords, group or content. Vietnamese searches work without accents. Use **↑↓** to preview and **Return** to insert plain text without sending it. **⌘C** copies instead when no search text is selected. **Esc** closes the launcher.
 
 Use **⌘N** to create a message, **⌘E** to edit and **⌘S** to save. **⌘,** opens Settings to duplicate, reorder, delete, star or transfer messages. The first nine starred messages in library order get **⌘1–9**. Other messages appear by recent use. Messages are stored locally. JSON exports include full text and usage dates. Import adds new IDs and skips existing ones.
 
@@ -83,7 +99,7 @@ Use **⌘N** to create a message, **⌘E** to edit and **⌘S** to save. **⌘,*
 
 ### Notes
 
-Press **⌘⌥T** to bring back your last note or start writing. Press again to hide it. A pinned note stays visible when focus returns to the previous app. Notes work without Accessibility. If the shortcut is taken, use the Toolset menu.
+Press **⌘⌥N** to bring back your last note or start writing. Press again to hide it. A pinned note stays visible when focus returns to the previous app. Notes work without Accessibility. If the shortcut is taken, use the Toolset menu.
 
 <img src="docs/images/screenshots/notes.png" width="420" alt="Pinned note with a Markdown heading and checklist">
 

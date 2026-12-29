@@ -1,6 +1,5 @@
 import AppKit
 import SwiftUI
-import Carbon.HIToolbox
 import ToolsetCore
 
 public final class QuickMessages: NSObject, ObservableObject, ToolsetFeature, NSWindowDelegate {
@@ -10,43 +9,20 @@ public final class QuickMessages: NSObject, ObservableObject, ToolsetFeature, NS
     private let library = MessageLibrary()
     private let manage: () -> Void
     private var panel: LauncherPanel?
-    private var shortcut: GlobalShortcut?
+    let shortcut = FeatureShortcut(.messages)
     private var enabled = false
     private var destination: PasteDestination?
-    @Published private(set) var available = false
 
     public init(manage: @escaping () -> Void) { self.manage = manage }
 
-    enum Key: String, CaseIterable {
-        case x = "X", j = "J", b = "B"
-        var code: Int {
-            switch self {
-            case .x: return kVK_ANSI_X
-            case .j: return kVK_ANSI_J
-            case .b: return kVK_ANSI_B
-            }
-        }
-    }
-
-    @Published var key = Key(rawValue: UserDefaults.standard.string(forKey: "QuickMessages.key") ?? "") ?? .x {
-        didSet {
-            UserDefaults.standard.set(key.rawValue, forKey: "QuickMessages.key")
-            if enabled { start() }
-        }
-    }
-
     public func start() {
         enabled = true
-        shortcut = nil
-        shortcut = GlobalShortcut(keyCode: UInt32(key.code), modifiers: UInt32(cmdKey | optionKey),
-                                  signature: 0x514D5347) { [weak self] in self?.showLauncher() }
-        available = shortcut != nil
+        shortcut.start { [weak self] in self?.showLauncher() }
     }
 
     public func stop() {
         enabled = false
-        shortcut = nil
-        available = false
+        shortcut.stop()
         destination = nil
         panel?.close()
     }

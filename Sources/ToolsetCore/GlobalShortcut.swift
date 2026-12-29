@@ -14,7 +14,7 @@ public final class GlobalShortcut {
         guard InstallEventHandler(target, shortcutPressed, 1, &spec,
                                   Unmanaged.passUnretained(self).toOpaque(), &handler) == noErr else { return nil }
         let id = EventHotKeyID(signature: signature, id: 1)
-        guard RegisterEventHotKey(keyCode, modifiers, id, target, 0, &key) == noErr else { return nil }
+        guard RegisterEventHotKey(keyCode, modifiers, id, target, UInt32(kEventHotKeyExclusive), &key) == noErr else { return nil }
     }
 
     deinit {

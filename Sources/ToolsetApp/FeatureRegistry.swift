@@ -17,7 +17,7 @@ final class FeatureRegistry: ObservableObject {
 
     func isOn(_ feature: ToolsetFeature) -> Bool {
         guard feature.showsEnableToggle else { return true }
-        return UserDefaults.standard.object(forKey: key(feature)) as? Bool ?? true
+        return UserDefaults.standard.object(forKey: key(feature)) as? Bool ?? (feature.id != "clipboard")
     }
 
     func setOn(_ feature: ToolsetFeature, _ on: Bool) {

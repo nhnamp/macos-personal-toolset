@@ -19,6 +19,7 @@ final class RestoringClipboard {
         guard let items = snapshot(change), canPaste(), board.changeCount == change else { return false }
         board.clearContents()
         let written = board.setString(text, forType: .string)
+        board.setData(Data(), forType: NSPasteboard.PasteboardType("Toolset.temporary"))
         let token = board.changeCount
         pending = (token, items)
         guard written, board.changeCount == token, send() else {

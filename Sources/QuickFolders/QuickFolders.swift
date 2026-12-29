@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 import ToolsetCore
 
@@ -8,14 +7,11 @@ public final class QuickFolders: NSObject, ToolsetFeature, ObservableObject, NSW
     public let title = "Quick Folders"
     public let needsAccessibility = false
 
-    public var isReady: Bool { shortcut != nil }
-
     private let library = FolderLibrary()
     private let manage: () -> Void
     private var panel: LauncherPanel?
     private var isEnabled = false
-    private var shortcut: GlobalShortcut?
-    @Published private var shortcutAvailable = false
+    private let shortcut = FeatureShortcut(.folders)
 
     public init(manage: @escaping () -> Void) {
         self.manage = manage
@@ -23,22 +19,17 @@ public final class QuickFolders: NSObject, ToolsetFeature, ObservableObject, NSW
 
     public func start() {
         isEnabled = true
-        shortcut = GlobalShortcut(keyCode: UInt32(kVK_ANSI_F), modifiers: UInt32(cmdKey | optionKey),
-                                  signature: 0x5146_4C44) { [weak self] in
-            self?.showLauncher()
-        }
-        shortcutAvailable = shortcut != nil
+        shortcut.start { [weak self] in self?.showLauncher() }
     }
 
     public func stop() {
         isEnabled = false
-        shortcut = nil
-        shortcutAvailable = false
+        shortcut.stop()
         panel?.close()
     }
 
     public func makeSettingsSections() -> AnyView {
-        AnyView(QuickFoldersSettings(library: library, shortcutAvailable: shortcutAvailable))
+        AnyView(QuickFoldersSettings(library: library, shortcut: shortcut))
     }
 
     @objc public func showLauncher() {

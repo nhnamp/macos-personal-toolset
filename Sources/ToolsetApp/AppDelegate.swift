@@ -1,6 +1,7 @@
 import AppKit
 import HiDPI
 import KeyboardLock
+import Launchers
 import Mouse
 import Notes
 import QuickFolders
@@ -10,6 +11,8 @@ import ToolsetCore
 import WorkspaceMotion
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuDelegate {
+    private let applications = LauncherFeature(.applications)
+    private let history = LauncherFeature(.clipboard)
     private let notes = Notes()
     private let keyboard = KeyboardLock()
     private let motion = WorkspaceMotion()
@@ -28,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
         motion,
         keyboard,
         notes,
+        applications, history,
         quickFolders,
         messages,
     ])
@@ -76,6 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
             menu.addItem(item("New Note", #selector(newNote)))
             menu.addItem(item("Show Notes", #selector(showNotes)))
         }
+        if registry.isOn(applications) { menu.addItem(item(applications.title, #selector(showApplications))) }
+        if registry.isOn(history) { menu.addItem(item(history.title, #selector(showHistory))) }
         if registry.isOn(quickFolders) {
             menu.addItem(item("Quick Folders", #selector(showFolders)))
         }
@@ -90,6 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMe
 
     @objc private func newNote() { notes.newNote() }
     @objc private func showNotes() { notes.showLast() }
+    @objc private func showApplications() { applications.show() }
+    @objc private func showHistory() { history.show() }
     @objc private func showFolders() { quickFolders.showLauncher() }
     @objc private func showMessages() { messages.showLauncher() }
     @objc private func lockKeyboard() { keyboard.lockNow() }

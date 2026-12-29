@@ -1,5 +1,4 @@
 import AppKit
-import Carbon.HIToolbox
 import SwiftUI
 import ToolsetCore
 
@@ -8,8 +7,7 @@ public final class Notes: NSObject, ToolsetFeature, ObservableObject {
     public let title = "Notes"
     public let needsAccessibility = false
     public var settings: (() -> Void)?
-    @Published private(set) var available = false
-    private var shortcut: GlobalShortcut?
+    let shortcut: FeatureShortcut
     private var panels: [UUID: NotePanel] = [:]
     private var previousApp: NSRunningApplication?
     private weak var recentPanel: NotePanel?
@@ -30,17 +28,16 @@ public final class Notes: NSObject, ToolsetFeature, ObservableObject {
     init(root: URL, defaults: UserDefaults) {
         store = NoteStore(root: root)
         self.defaults = defaults
+        shortcut = FeatureShortcut(.notes, defaults: defaults)
         last = defaults.string(forKey: "Notes.last").flatMap(UUID.init(uuidString:))
     }
 
     public func start() {
         guard !enabled else { return }
         enabled = true
-        shortcut = GlobalShortcut(keyCode: UInt32(kVK_ANSI_T), modifiers: UInt32(cmdKey | optionKey),
-                                  signature: 0x4E4F_5445) { [weak self] in
+        shortcut.start { [weak self] in
             DispatchQueue.main.async { self?.toggle() }
         }
-        available = shortcut != nil
         if defaults.object(forKey: "Notes.restore") as? Bool != false {
             for key in defaults.stringArray(forKey: "Notes.pinned") ?? [] {
                 if let id = UUID(uuidString: key) { show(id, activate: false) }
@@ -52,8 +49,7 @@ public final class Notes: NSObject, ToolsetFeature, ObservableObject {
 
     public func stop() {
         enabled = false
-        shortcut = nil
-        available = false
+        shortcut.stop()
         NotificationCenter.default.removeObserver(self)
         for panel in Array(panels.values) where panel.savePendingChanges() { panel.close() }
     }

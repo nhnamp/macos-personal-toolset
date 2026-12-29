@@ -48,14 +48,7 @@ struct MessageSettings: View {
 
     var body: some View {
         Section {
-            Picker("Open Quick Messages", selection: $feature.key) {
-                ForEach(QuickMessages.Key.allCases, id: \.self) { key in
-                    Text("⌘⌥\(key.rawValue)").tag(key)
-                }
-            }
-            if !feature.available {
-                Text("Shortcut unavailable. Choose another or use the Toolset menu.").foregroundStyle(.secondary)
-            }
+            ShortcutPicker(feature.shortcut)
             LabeledContent("Insertion", value: "Direct Insert")
             if !AXIsProcessTrusted() {
                 Button("Allow Accessibility for insertion…") { AX.openAccessibilitySettings() }
