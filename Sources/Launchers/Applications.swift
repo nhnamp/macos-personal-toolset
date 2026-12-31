@@ -58,8 +58,10 @@ final class Catalog: ObservableObject {
 struct AppSearch: View {
     @ObservedObject var catalog: Catalog
     weak var panel: LauncherPanel?
+    var clipboard: NSPasteboard = .general
     @State private var query = ""
     @State private var index = 0
+    @State private var result: (query: String, value: String)?
     @FocusState private var focused: Bool
 
     private var results: [Application] {
@@ -76,43 +78,65 @@ struct AppSearch: View {
         }
     }
 
+    private func copyResult() {
+        guard let result, result.query == query else { return }
+        clipboard.clearContents()
+        guard clipboard.setString(result.value, forType: .string) else { NSSound.beep(); return }
+        panel?.close()
+    }
+
     var body: some View {
-        let matches = results
+        let answer = QuickAnswer(query)
+        let matches = answer == nil ? results : []
         VStack(spacing: 0) {
             HStack {
                 Image(systemName: "magnifyingglass")
-                TextField("Search applications", text: $query).textFieldStyle(.plain).focused($focused)
+                TextField("Search", text: $query).textFieldStyle(.plain).focused($focused)
             }.font(.title2).padding(18)
             Divider()
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 2) {
-                        ForEach(matches) { app in
-                            let selected = matches.indices.contains(index) && matches[index].id == app.id
-                            Button { open(app) } label: {
-                                HStack(spacing: 10) {
-                                    Image(nsImage: NSWorkspace.shared.icon(forFile: app.id.path))
-                                        .resizable().frame(width: 32, height: 32)
-                                    Text(app.name).font(.headline)
-                                    Spacer()
-                                    if selected { Image(systemName: "return") }
-                                }.padding(.horizontal, 10).frame(height: 46)
-                                    .foregroundStyle(selected ? Color.white : .primary)
-                                    .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10))
-                                    .contentShape(Rectangle())
-                            }.buttonStyle(.plain).help(app.id.path)
-                        }
-                    }.padding(.horizontal, 8)
+            if let answer {
+                AnswerRow(answer: answer, finish: { [query] value in
+                    if let value { result = (query, value) }
+                }, copy: copyResult).id(query)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(matches) { app in
+                                let selected = matches.indices.contains(index) && matches[index].id == app.id
+                                Button { open(app) } label: {
+                                    HStack(spacing: 10) {
+                                        Image(nsImage: NSWorkspace.shared.icon(forFile: app.id.path))
+                                            .resizable().frame(width: 32, height: 32)
+                                        Text(app.name).font(.headline)
+                                        Spacer()
+                                        if selected { Image(systemName: "return") }
+                                    }.padding(.horizontal, 10).frame(height: 46)
+                                        .foregroundStyle(selected ? Color.white : .primary)
+                                        .background(selected ? Color.accentColor : .clear, in: RoundedRectangle(cornerRadius: 10))
+                                        .contentShape(Rectangle())
+                                }.buttonStyle(.plain).help(app.id.path)
+                            }
+                        }.padding(.horizontal, 8)
+                    }
+                    .padding(.vertical, 8)
+                    .overlay { if matches.isEmpty { Text("No matching applications").foregroundStyle(.secondary) } }
+                    .onChange(of: index) { if matches.indices.contains(index) { proxy.scrollTo(matches[index].id) } }
+                    .onChange(of: query) { index = 0; if let first = results.first { proxy.scrollTo(first.id, anchor: .top) } }
                 }
-                .padding(.vertical, 8)
-                .overlay { if matches.isEmpty { Text("No matching applications").foregroundStyle(.secondary) } }
-                .onChange(of: index) { if matches.indices.contains(index) { proxy.scrollTo(matches[index].id) } }
-                .onChange(of: query) { index = 0; if let first = results.first { proxy.scrollTo(first.id, anchor: .top) } }
             }
+        }.onChange(of: query) {
+            result = nil
+            index = 0
+            panel?.resizeResults(height: QuickAnswer(query) == nil ? nil : 134)
         }.onAppear {
             focused = true
-            panel?.moveSelection = { index = max(0, min(results.count - 1, index + $0)) }
+            panel?.moveSelection = { delta in
+                guard QuickAnswer(query) == nil else { return }
+                index = max(0, min(results.count - 1, index + delta))
+            }
             panel?.openSelection = {
+                if QuickAnswer(query) != nil { copyResult(); return }
                 let list = results
                 if list.indices.contains(index) { open(list[index]) }
             }

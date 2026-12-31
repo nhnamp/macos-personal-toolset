@@ -48,7 +48,7 @@ package final class LauncherPanel: NSPanel {
     package func setLauncherContent<Content: View>(_ content: Content) {
         let radius: CGFloat = 26
         let host = NSHostingController(rootView: content
-            .frame(width: launcherSize.width, height: launcherSize.height)
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(nsColor: .controlBackgroundColor).ignoresSafeArea())
             .overlay {
                 RoundedRectangle(cornerRadius: radius, style: .continuous)
@@ -63,6 +63,12 @@ package final class LauncherPanel: NSPanel {
         let origin = frame.origin
         contentViewController = host
         setFrame(NSRect(origin: origin, size: launcherSize), display: false)
+    }
+
+    package func resizeResults(height: CGFloat?) {
+        let next = height ?? launcherSize.height
+        guard frame.height != next else { return }
+        setFrame(NSRect(x: frame.minX, y: frame.maxY - next, width: launcherSize.width, height: next), display: true)
     }
 
     package func presentLauncher() {

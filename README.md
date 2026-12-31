@@ -12,7 +12,7 @@ Toolset is a macOS menu bar app for external displays, workspace animations, mou
 | [Workspace Motion](#workspace-motion) | Adjusts Dock, Mission Control, and Spaces animations | |
 | [Mouse](#mouse) | Smooths wheel scrolling and assigns actions to held mouse buttons | |
 | [Keyboard Lock](#keyboard-lock) | Temporarily blocks keystrokes while you clean the keyboard | Hold ⌘⇧L |
-| [App Launcher](#app-launcher) | Finds and opens applications | ⌘ Space |
+| [App Launcher](#app-launcher) | Opens apps, calculates, converts currencies and translates | ⌘ Space |
 | [Clipboard History](#clipboard-history) | Previews and pastes recent text and images | ⌘⇧V |
 | [Quick Folders](#quick-folders) | Searches saved folders and opens them in Finder | ⌘⌥F |
 | [Quick Messages](#quick-messages) | Searches and pastes saved prompts | ⌘⌥M |
@@ -20,7 +20,7 @@ Toolset is a macOS menu bar app for external displays, workspace animations, mou
 
 ## Getting started
 
-1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.7.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
+1. Download and unzip the release, move `Toolset.app` to `/Applications`, then open it. Version 0.8.0 requires macOS 26 or later on Apple silicon. It is ad-hoc signed and unnotarized, so macOS may block opening the download.
 2. Click the Toolset menu bar icon and choose **Settings…**. Use **General** to configure Start at Login and check Accessibility access.
 3. Enable Accessibility in **System Settings → Privacy & Security → Accessibility** to use Mission Control and Spaces gestures, Mouse, or Keyboard Lock.
 
@@ -70,6 +70,12 @@ In Settings, choose a letter from A–Z for Notes, Quick Folders or Quick Messag
 ### App Launcher
 
 Press ⌘ Space and type part of an application name. Use the arrow keys to select an app and Return to open it. If another app or Spotlight uses the shortcut, release it there and choose **Retry Shortcut** in Toolset settings.
+
+Type an expression such as `(1200 + 350) * 1.08`, `15% of 2500`, `2^8` or `sqrt(81)`. Press Return to copy an answer.
+
+Use `$100` or `100 USD` for VND, or specify a pair such as `2m VND to USD`. Only currency codes go to Frankfurter. Toolset caches reference rates for 24 hours.
+
+Use `tr good morning` or `tr xin chào` to translate between English and Vietnamese on device. Add a target code as in `tr ja good morning` or `tr fr hello`. Apple may ask you to download a language pack.
 
 ### Clipboard History
 
